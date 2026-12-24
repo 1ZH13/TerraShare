@@ -9,7 +9,16 @@ import {
   extractPaymentIntentId,
 } from "@backend/lib/payments-checkout";
 import { computePaymentBreakdown, type PaymentBreakdown } from "@backend/lib/payments-money";
-import { RESUMABLE_STATUSES, withRequestLock } from "@backend/lib/payments-open-intent";
+import { withRequestLock } from "@backend/lib/payments-lock";
+import {
+  closeOpenPayments,
+  DEV_SESSION_PREFIX,
+  discardPayment,
+  findUnsettledPayments,
+  PaymentInProgressError,
+  UNSETTLED_STATUSES,
+  type OpenPayment,
+} from "@backend/lib/payments-open-session";
 import type { ActingUser } from "../context";
 import { canInitiatePayment } from "../permissions";
 import { getStripeClient, platformFeeBps, stripeToolError, type StripeClient } from "../lib/stripe";
@@ -41,9 +50,6 @@ export const createPaymentSessionInput: ZodRawShape = {
 /** Estados en los que una solicitud es pagable. */
 const PAYABLE_STATUSES = ["approved", "pending_payment"];
 
-/** Prefijo de las sesiones simuladas, que Stripe no conoce. */
-const DEV_SESSION_PREFIX = "cs_dev_";
-
 /** Resultado de la tool: nunca incluye secretos de Stripe. */
 export interface PaymentSessionResult {
   paymentId: string;
@@ -56,84 +62,7 @@ export interface PaymentSessionResult {
   reused: boolean;
 }
 
-/** Un pago `failed` sigue contando: Stripe deja reintentar en la misma sesión. */
-const UNSETTLED_STATUSES = ["pending", "processing", "failed"];
 const PAID_STATUSES = ["paid", "partially_refunded"];
-
-const IN_PROGRESS = "Ya hay un pago en curso para esta solicitud";
-
-type OpenPayment = {
-  id: string;
-  status: string;
-  amount: number;
-  currency: string;
-  stripeSessionId?: string;
-  stripePaymentIntentId?: string;
-  checkoutUrl?: string;
-};
-
-type PaymentState =
-  /** Ya no se puede pagar con él. */
-  | { kind: "gone" }
-  /** Stripe está cobrando o ya cobró: abrir otro podría cobrar dos veces. */
-  | { kind: "charging" }
-  | { kind: "open"; checkoutUrl?: string; close: () => Promise<unknown> };
-
-/** Consulta a Stripe en qué punto está un pago sin resolver. */
-async function readPaymentState(stripe: StripeClient, payment: OpenPayment): Promise<PaymentState> {
-  const { stripeSessionId: sessionId, stripePaymentIntentId: intentId } = payment;
-
-  try {
-    if (sessionId && !sessionId.startsWith(DEV_SESSION_PREFIX)) {
-      const session = await stripe.checkout.sessions.retrieve(sessionId);
-      if (session.status === "open") {
-        return {
-          kind: "open",
-          checkoutUrl: session.url ?? undefined,
-          close: () => stripe.checkout.sessions.expire(sessionId),
-        };
-      }
-      // Un método de pago diferido puede fallar después de completar la sesión.
-      const failedLater = payment.status === "failed" && session.payment_status !== "paid";
-      return session.status === "expired" || failedLater ? { kind: "gone" } : { kind: "charging" };
-    }
-
-    // Pago empezado en la web: no tiene sesión, solo el intento.
-    if (!sessionId && intentId) {
-      const intent = await stripe.paymentIntents.retrieve(intentId);
-      if (intent.status === "canceled") return { kind: "gone" };
-      return RESUMABLE_STATUSES.has(intent.status)
-        ? { kind: "open", close: () => stripe.paymentIntents.cancel(intentId) }
-        : { kind: "charging" };
-    }
-  } catch (err) {
-    if ((err as { code?: string }).code !== "resource_missing") throw stripeToolError(err);
-  }
-  return { kind: "gone" };
-}
-
-/** Marca como fallido un pago abandonado, salvo que se haya cobrado entretanto. */
-async function discardPayment(paymentId: string): Promise<void> {
-  await Payment.updateOne(
-    { id: paymentId, status: { $in: UNSETTLED_STATUSES } },
-    { status: "failed", updatedAt: new Date() },
-  );
-}
-
-async function closePayment(
-  stripe: StripeClient,
-  payment: OpenPayment,
-  close: () => Promise<unknown>,
-): Promise<void> {
-  try {
-    await close();
-  } catch (err) {
-    // Pudo completarse o caducar justo ahora: manda lo que diga Stripe.
-    const state = await readPaymentState(stripe, payment);
-    if (state.kind === "charging") throw new ToolError(IN_PROGRESS);
-    if (state.kind === "open") throw stripeToolError(err);
-  }
-}
 
 /**
  * Devuelve el pago abierto que se puede continuar, si lo hay, y cierra los demás.
@@ -144,19 +73,12 @@ async function reuseOpenPayment(
   requestId: string,
   breakdown: PaymentBreakdown,
 ): Promise<OpenPayment | null> {
-  const payments = await Payment.find({
-    rentalRequestId: requestId,
-    status: { $in: UNSETTLED_STATUSES },
-  })
-    .sort({ createdAt: -1 })
-    .lean<OpenPayment[]>();
-
   const isCurrent = (payment: OpenPayment) =>
     payment.amount === breakdown.grossAmount && payment.currency === breakdown.currency;
 
   if (!stripe) {
     // Sin Stripe solo hay pagos simulados, que no se cobran.
-    const simulated = payments.filter(
+    const simulated = (await findUnsettledPayments(requestId)).filter(
       (p) => p.status !== "failed" && p.stripeSessionId?.startsWith(DEV_SESSION_PREFIX),
     );
     const reusable = simulated.find(isCurrent) ?? null;
@@ -166,24 +88,12 @@ async function reuseOpenPayment(
     return reusable;
   }
 
-  const states: { payment: OpenPayment; state: PaymentState }[] = [];
-  for (const payment of payments) {
-    states.push({ payment, state: await readPaymentState(stripe, payment) });
+  try {
+    return await closeOpenPayments(stripe, requestId, { canReuse: isCurrent });
+  } catch (err) {
+    if (err instanceof PaymentInProgressError) throw new ToolError(err.message);
+    throw stripeToolError(err);
   }
-  if (states.some(({ state }) => state.kind === "charging")) throw new ToolError(IN_PROGRESS);
-
-  let reusable: OpenPayment | null = null;
-  for (const { payment, state } of states) {
-    if (state.kind === "open") {
-      if (!reusable && state.checkoutUrl && isCurrent(payment)) {
-        reusable = { ...payment, checkoutUrl: state.checkoutUrl };
-        continue;
-      }
-      await closePayment(stripe, payment, state.close);
-    }
-    if (payment.status !== "failed") await discardPayment(payment.id);
-  }
-  return reusable;
 }
 
 /** Abre la página de pago en Stripe y la guarda en el pago. */
@@ -219,7 +129,8 @@ async function openStripeSession(
 /**
  * Lógica pura (testeable): valida, verifica permiso y pagabilidad, continúa la
  * sesión abierta o crea otra (Stripe real o simulada) y deja la solicitud en
- * `pending_payment`. Las llamadas de una misma solicitud van en serie.
+ * `pending_payment`. Las llamadas de una misma solicitud van en serie,
+ * también con las de la API.
  */
 export async function createPaymentSession(
   rawInput: unknown,

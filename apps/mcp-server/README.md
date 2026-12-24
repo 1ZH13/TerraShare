@@ -74,7 +74,8 @@ devuelve un error legible si no se cumple.
 
 `create_payment_session` continúa la sesión que ya estaba abierta si el importe y la
 moneda no cambiaron; si no, la caduca antes de crear otra. Las llamadas de una misma
-solicitud van en serie dentro de este proceso, no con las de la API.
+solicitud van en serie, también con las de la API: comparten un bloqueo en Mongo que
+caduca solo si un proceso se cae.
 
 ## Cómo construir una tool
 

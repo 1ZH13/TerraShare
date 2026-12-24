@@ -37,7 +37,9 @@ import {
   extractPaymentIntentId,
 } from "../lib/payments-checkout";
 import { voidAgreementAfterFullRefund } from "../lib/payments-agreement";
-import { resumeOpenIntent, withRequestLock } from "../lib/payments-open-intent";
+import { withRequestLock } from "../lib/payments-lock";
+import { resumeOpenIntent } from "../lib/payments-open-intent";
+import { closeOpenPayments, PaymentInProgressError } from "../lib/payments-open-session";
 import { buildReceipt } from "../lib/payments-receipt";
 import { createStripeClient } from "../lib/stripe-client";
 import { mapStripeError } from "../lib/stripe-errors";
@@ -307,8 +309,11 @@ paymentRoutes.post("/payments/create-intent", requireAuth, async (c) => {
     // Recargar la pantalla de pago continúa el intento que ya estaba abierto.
     let open;
     try {
+      // Una página de Checkout abierta (p. ej. desde el MCP) no debe seguir cobrable.
+      await closeOpenPayments(stripe, request.id, { onlySessions: true });
       open = await resumeOpenIntent(stripe, request.id, breakdown);
     } catch (err) {
+      if (err instanceof PaymentInProgressError) return failure(c, 409, "CONFLICT", err.message);
       console.error("Stripe open intent lookup failed:", err);
       const mapped = mapStripeError(err);
       return failure(c, mapped.status, mapped.code, mapped.message);
@@ -424,87 +429,97 @@ paymentRoutes.post("/payments/checkout-session", requireAuth, async (c) => {
   const breakdown = computePaymentBreakdown(amount, body.currency, env.platformFeeBps);
   const paymentId = `pay_${crypto.randomUUID()}`;
 
-  // Reservar la clave antes de crear: si otra petición concurrente ganó la
-  // carrera, devolvemos su sesión en lugar de crear otra.
-  if (idempotencyKey) {
-    const reserved = await reserveIdempotencyKey(idempotencyKey, "checkout-session", paymentId);
-    if (!reserved) {
-      const winnerId = await findPaymentIdByIdempotencyKey(idempotencyKey);
-      if (winnerId) return existingSessionResponse(c, winnerId);
+  return withRequestLock(request.id, async () => {
+    // Reservar la clave antes de crear: si otra petición concurrente ganó la
+    // carrera, devolvemos su sesión en lugar de crear otra.
+    if (idempotencyKey) {
+      const reserved = await reserveIdempotencyKey(idempotencyKey, "checkout-session", paymentId);
+      if (!reserved) {
+        const winnerId = await findPaymentIdByIdempotencyKey(idempotencyKey);
+        if (winnerId) return existingSessionResponse(c, winnerId);
+      }
     }
-  }
 
-  const payment = await Payment.create({
-    id: paymentId,
-    rentalRequestId: request.id,
-    amount: breakdown.grossAmount,
-    currency: body.currency,
-    platformFeeAmount: breakdown.platformFeeAmount,
-    netAmount: breakdown.netAmount,
-    settlementCurrency: breakdown.settlementCurrency,
-    status: "pending",
-  });
+    const stripe = getStripeClient();
+    if (stripe) {
+      try {
+        await closeOpenPayments(stripe, request.id);
+      } catch (err) {
+        // Este endpoint no avisa de un cobro en curso: responde como siempre.
+        if (!(err instanceof PaymentInProgressError)) throw err;
+      }
+    }
 
-  const stripe = getStripeClient();
-
-  if (stripe) {
-    const session = await stripe.checkout.sessions.create(
-      buildCheckoutSessionParams({
-        paymentId: payment.id,
-        rentalRequestId: request.id,
-        breakdown,
-        successUrl: body.successUrl,
-        cancelUrl: body.cancelUrl,
-      }),
-      { idempotencyKey: idempotencyKey ?? payment.id },
-    );
-
-    const paymentIntentId = extractPaymentIntentId(session.payment_intent);
-
-    await Payment.updateOne(
-      { id: payment.id },
-      {
-        stripeSessionId: session.id,
-        stripePaymentIntentId: paymentIntentId,
-        checkoutUrl: session.url ?? undefined,
-      },
-    );
-  } else {
-    await Payment.updateOne(
-      { id: payment.id },
-      { stripeSessionId: `cs_dev_${crypto.randomUUID()}`, checkoutUrl: body.successUrl },
-    );
-  }
-
-  await RentalRequest.updateOne(
-    { id: request.id },
-    { status: "pending_payment", updatedAt: new Date() },
-  );
-
-  await createAuditEvent({
-    actor: authUser,
-    entity: "payment",
-    action: "created",
-    entityId: payment.id,
-    metadata: {
+    const payment = await Payment.create({
+      id: paymentId,
       rentalRequestId: request.id,
-      amount,
+      amount: breakdown.grossAmount,
       currency: body.currency,
-    },
+      platformFeeAmount: breakdown.platformFeeAmount,
+      netAmount: breakdown.netAmount,
+      settlementCurrency: breakdown.settlementCurrency,
+      status: "pending",
+    });
+
+    if (stripe) {
+      const session = await stripe.checkout.sessions.create(
+        buildCheckoutSessionParams({
+          paymentId: payment.id,
+          rentalRequestId: request.id,
+          breakdown,
+          successUrl: body.successUrl,
+          cancelUrl: body.cancelUrl,
+        }),
+        { idempotencyKey: idempotencyKey ?? payment.id },
+      );
+
+      const paymentIntentId = extractPaymentIntentId(session.payment_intent);
+
+      await Payment.updateOne(
+        { id: payment.id },
+        {
+          stripeSessionId: session.id,
+          stripePaymentIntentId: paymentIntentId,
+          checkoutUrl: session.url ?? undefined,
+        },
+      );
+    } else {
+      await Payment.updateOne(
+        { id: payment.id },
+        { stripeSessionId: `cs_dev_${crypto.randomUUID()}`, checkoutUrl: body.successUrl },
+      );
+    }
+
+    await RentalRequest.updateOne(
+      { id: request.id },
+      { status: "pending_payment", updatedAt: new Date() },
+    );
+
+    await createAuditEvent({
+      actor: authUser,
+      entity: "payment",
+      action: "created",
+      entityId: payment.id,
+      metadata: {
+        rentalRequestId: request.id,
+        amount,
+        currency: body.currency,
+      },
+    });
+
+    const updatedPayment = await Payment.findOne({ id: payment.id }).lean();
+
+    return success(
+      c,
+      {
+        paymentId: updatedPayment?.id,
+        stripeSessionId: updatedPayment?.stripeSessionId,
+        checkoutUrl: updatedPayment?.checkoutUrl,
+        status: updatedPayment?.status,
+      },
+      201,
+    );
   });
-
-  const updatedPayment = await Payment.findOne({ id: payment.id }).lean();
-
-  return success(
-    c,
-    {
-      paymentId: updatedPayment?.id,
-      stripeSessionId: updatedPayment?.stripeSessionId,
-      checkoutUrl: updatedPayment?.checkoutUrl,
-      status: updatedPayment?.status,
-    },
-    201,
-  );
 });
 
 paymentRoutes.get("/payments", requireAuth, async (c) => {

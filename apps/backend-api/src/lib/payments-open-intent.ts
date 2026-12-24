@@ -77,20 +77,3 @@ export async function resumeOpenIntent(
 
   return { kind: "resumed", paymentId: payment.id, clientSecret: intent.client_secret };
 }
-
-const locks = new Map<string, Promise<unknown>>();
-
-/**
- * Ejecuta en serie las tareas de una misma solicitud. Vale para una sola
- * instancia de la API, que es como se despliega.
- */
-export async function withRequestLock<T>(requestId: string, task: () => Promise<T>): Promise<T> {
-  const previous = locks.get(requestId) ?? Promise.resolve();
-  const current = previous.catch(() => {}).then(task);
-  locks.set(requestId, current);
-  try {
-    return await current;
-  } finally {
-    if (locks.get(requestId) === current) locks.delete(requestId);
-  }
-}

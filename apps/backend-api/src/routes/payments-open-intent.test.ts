@@ -17,8 +17,24 @@ interface FakeIntent {
 /** Stripe de mentira: guarda los intentos y permite cambiarles el estado. */
 function fakeStripe() {
   const intents: FakeIntent[] = [];
+  const sessions = new Map<string, { id: string; url: string; status: string; payment_status: string }>();
   const client = {
+    checkout: {
+      sessions: {
+        create: async () => {
+          await Bun.sleep(5);
+          const id = `cs_${crypto.randomUUID()}`;
+          const session = { id, url: `https://stripe.test/${id}`, status: "open", payment_status: "unpaid" };
+          sessions.set(id, session);
+          return session;
+        },
+        retrieve: async (id: string) => sessions.get(id),
+        expire: async (id: string) => Object.assign(sessions.get(id)!, { status: "expired" }),
+      },
+    },
     paymentIntents: {
+      cancel: async (id: string) =>
+        Object.assign(intents.find((i) => i.id === id)!, { status: "canceled" }),
       create: async ({ amount }: { amount: number }) => {
         const id = `pi_${intents.length + 1}_${crypto.randomUUID()}`;
         // Cede el turno, como haría la red: así se ven las carreras.
@@ -36,7 +52,7 @@ function fakeStripe() {
         Object.assign(intents.find((i) => i.id === id)!, { amount: changes.amount }),
     },
   };
-  return { intents, client: client as unknown as Stripe };
+  return { intents, sessions, client: client as unknown as Stripe };
 }
 
 const openPage = () =>
@@ -44,6 +60,18 @@ const openPage = () =>
     method: "POST",
     headers: TENANT,
     body: { rentalRequestId: "rr_seed_01", currency: "USD" },
+  });
+
+const openCheckout = () =>
+  requestJson("/api/v1/payments/checkout-session", {
+    method: "POST",
+    headers: TENANT,
+    body: {
+      rentalRequestId: "rr_seed_01",
+      currency: "USD",
+      successUrl: "https://ok.test/return",
+      cancelUrl: "https://cancel.test/return",
+    },
   });
 
 const countPayments = () =>
@@ -106,6 +134,32 @@ describe("Intentos de pago abiertos", () => {
 
     expect((await openPage()).response.status).toBe(409);
     expect(stripe.intents).toHaveLength(1);
+  });
+
+  it("al pagar en la web caduca la página de Checkout que seguía abierta", async () => {
+    const checkout = await openCheckout();
+    const web = await openPage();
+
+    expect(web.response.status).toBe(201);
+    expect([...stripe.sessions.values()].map((s) => s.status)).toEqual(["expired"]);
+    expect((await Payment.findOne({ id: checkout.payload.data.paymentId }).lean())?.status).toBe("failed");
+  });
+
+  it("no abre un cobro en la web si la página de Checkout ya se completó", async () => {
+    await openCheckout();
+    for (const session of stripe.sessions.values()) session.status = "complete";
+
+    expect((await openPage()).response.status).toBe(409);
+    expect(stripe.intents).toHaveLength(0);
+  });
+
+  it("una página de Checkout nueva cierra la anterior y el intento de la web", async () => {
+    await openPage();
+    const [a, b] = await Promise.all([openCheckout(), openCheckout()]);
+
+    expect([a.response.status, b.response.status]).toEqual([201, 201]);
+    expect(stripe.intents[0].status).toBe("canceled");
+    expect([...stripe.sessions.values()].map((s) => s.status).sort()).toEqual(["expired", "open"]);
   });
 
   it("crea uno nuevo si el anterior se canceló o ya no existe en Stripe", async () => {

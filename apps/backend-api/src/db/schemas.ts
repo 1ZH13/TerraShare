@@ -191,6 +191,16 @@ export interface IIdempotencyKey extends Document {
   createdAt: Date;
 }
 
+/**
+ * Bloqueo de los pagos de una solicitud (su id es el `_id`). Lo comparten todos
+ * los procesos y caduca solo si el que lo tomó se cae.
+ */
+export interface IPaymentLock {
+  _id: string;
+  holder: string;
+  expiresAt: Date;
+}
+
 export interface IReport extends Document {
   id: string;
   targetType: ReportTargetType;
@@ -404,6 +414,14 @@ const IdempotencyKeySchema = new Schema<IIdempotencyKey>({
   paymentId: { type: String, required: true },
   createdAt: { type: Date, default: Date.now },
 });
+const PaymentLockSchema = new Schema<IPaymentLock>(
+  {
+    _id: { type: String, required: true },
+    holder: { type: String, required: true },
+    expiresAt: { type: Date, required: true },
+  },
+  { versionKey: false },
+);
 const ReportSchema = new Schema<IReport>({
   id: { type: String, required: true, unique: true },
   targetType: { type: String, enum: ["land", "user", "chat"], required: true },
@@ -463,6 +481,8 @@ LeadSchema.index({ email: 1 });
 // las claves de idempotencia ≥24 h). El unique index es el guardián real.
 WebhookEventSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 30 });
 IdempotencyKeySchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 30 });
+// Limpieza de los que dejó un proceso caído; la caducidad la decide quien lo toma.
+PaymentLockSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 60 });
 ReportSchema.index({ status: 1 });
 ReportSchema.index({ targetType: 1, targetId: 1 });
 ReportSchema.index({ reporterId: 1 });
@@ -485,6 +505,7 @@ export const AuditEvent = mongoose.model<IAuditEvent>("AuditEvent", AuditEventSc
 export const Lead = mongoose.model<ILead>("Lead", LeadSchema);
 export const WebhookEvent = mongoose.model<IWebhookEvent>("WebhookEvent", WebhookEventSchema);
 export const IdempotencyKey = mongoose.model<IIdempotencyKey>("IdempotencyKey", IdempotencyKeySchema);
+export const PaymentLock = mongoose.model<IPaymentLock>("PaymentLock", PaymentLockSchema);
 export const Favorite = mongoose.model<IFavorite>("Favorite", FavoriteSchema);
 export const Report = mongoose.model<IReport>("Report", ReportSchema);
 export const BackupRecord = mongoose.model<IBackupRecord>("BackupRecord", BackupRecordSchema);
