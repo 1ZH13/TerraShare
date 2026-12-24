@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useUser } from "@clerk/clerk-react";
 import { Link } from "@tanstack/react-router";
 import type { PaymentDto } from "@terrashare/shared";
 import { Check, Clock, Lock } from "lucide-react";
@@ -11,6 +12,7 @@ type Verify = "checking" | "paid" | "pending" | "error";
 export default function PaymentSuccessPage() {
   const searchParams = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
   const requestId = searchParams.get("requestId");
+  const { isLoaded } = useUser();
   const [verify, setVerify] = useState<Verify>("checking");
   const [payment, setPayment] = useState<PaymentDto | null>(null);
   const [operation, setOperation] = useState<string | undefined>();
@@ -20,6 +22,10 @@ export default function PaymentSuccessPage() {
       setVerify("error");
       return;
     }
+    // Stripe vuelve con una carga completa: hasta que Clerk no recupera la sesión,
+    // la petición saldría sin identificar y un pago hecho se vería como pendiente.
+    if (!isLoaded) return;
+
     let active = true;
     // Confirmamos primero contra Stripe (no dependemos de que el webhook haya
     // llegado en local); luego leemos el pago para mostrar el detalle.
@@ -42,7 +48,7 @@ export default function PaymentSuccessPage() {
     return () => {
       active = false;
     };
-  }, [requestId]);
+  }, [requestId, isLoaded]);
 
   const isPaid = verify === "paid";
 
