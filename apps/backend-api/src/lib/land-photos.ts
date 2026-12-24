@@ -34,14 +34,20 @@ export async function storeLandPhoto(input: {
   buffer: Buffer;
   contentType: string;
   filename: string;
+  /** Id fijo, para datos de prueba repetibles. */
+  id?: string;
 }): Promise<string> {
   const bucket = getBucket();
   return new Promise<string>((resolve, reject) => {
-    const stream = bucket.openUploadStream(input.filename, {
+    const id = input.id ? toObjectId(input.id) : null;
+    const options = {
       // `contentType` está deprecado como opción del stream en el driver; lo
       // guardamos en metadata y lo leemos de ahí al servir.
       metadata: { landId: input.landId, contentType: input.contentType },
-    });
+    };
+    const stream = id
+      ? bucket.openUploadStreamWithId(id, input.filename, options)
+      : bucket.openUploadStream(input.filename, options);
     stream.on("error", reject);
     stream.on("finish", () => resolve(String(stream.id)));
     stream.end(input.buffer);
