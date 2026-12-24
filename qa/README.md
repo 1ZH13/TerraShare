@@ -13,6 +13,7 @@ Requisitos: Docker en marcha, Node y las claves de Clerk en `.env` (ver `.env.ex
 | `bun run qa:down` | Borra contenedores, datos e imágenes de `terrashare-qa`, y nada más |
 | `bun run test:e2e:qa` | Pruebas de Playwright contra este entorno |
 | `bun run qa:postman` | Colección de Postman con Newman |
+| `bun run qa:karate` | Flujos de alquiler y permisos por API con Karate |
 
 | Servicio | Dirección |
 |---|---|
@@ -77,6 +78,18 @@ La primera vez, instala Newman en el proyecto con `cd qa && bun install`. Despu�
 Para usarla en la aplicación de Postman, importa los dos archivos de `qa/postman` y elige
 el entorno «TerraShare QA (local)». Ejecútala entera y en orden: cada grupo usa lo que
 crearon los anteriores. Crea sus propios datos, así que se puede repetir sin reiniciar.
+
+## Karate
+
+Necesita Java 21 y `JAVA_HOME`; Maven se descarga solo la primera vez. El informe queda en
+`qa/karate/target/karate-reports/karate-summary.html`.
+
+- `alquiler`: el alquiler completo, fechas que se pisan, rechazo y cancelación.
+- `permisos`: qué recibe cada una de las seis personas ante cada recurso.
+- `comun`: pasos que reutilizan los demás. Cada escenario crea su terreno, así que se
+  ejecutan en paralelo y se pueden repetir sin reiniciar.
+
+Para lanzar contra otra dirección: `bun run qa:karate -Dapi.url=http://localhost:3400/api/v1`.
 
 ## Identificadores para pruebas
 

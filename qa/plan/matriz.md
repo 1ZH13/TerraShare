@@ -8,27 +8,28 @@ Requisito → caso → prueba. Los requisitos son los de [PRD](../../docs/PRD.md
 - **Pendiente:** no hay prueba automática.
 
 Rutas: `api` es `apps/backend-api/src/routes`, `mw` es `apps/backend-api/src/middleware`,
-`e2e` es `apps/web/tests/e2e` y `qa` es `apps/web/tests/qa`. «Postman 05» es ese grupo de la
+`e2e` es `apps/web/tests/e2e` y `qa` es `apps/web/tests/qa`.
+`karate` son los `.feature` de `qa/karate/src/test/resources`. «Postman 05» es ese grupo de la
 [colección](../postman/terrashare.postman_collection.json).
 
 | Requisito | Caso | Prueba | Estado |
 |---|---|---|---|
 | HU-09, HU-14, HU-17, SOL-01, SOL-03 | ALQ-01 | `qa/alquiler.spec.js` | Cubierto |
 | HU-15, DASH-01 | ALQ-02 | `api/list-order.test.ts` | Parcial: falta comprobar en la web que se ven todas las pendientes |
-| HU-18, RN-02, SOL-04 | ALQ-03 | `api/hardening.test.ts` | Cubierto |
-| HU-18, RN-02, SOL-04 | ALQ-04 | `api/hardening.test.ts` | Cubierto |
+| HU-18, RN-02, SOL-04 | ALQ-03 | `api/hardening.test.ts`, `karate/fechas` | Cubierto |
+| HU-18, RN-02, SOL-04 | ALQ-04 | `api/hardening.test.ts`, `karate/fechas` | Cubierto |
 | HU-14 | ALQ-05 | `api/rental-requests-rules.test.ts` | Cubierto |
-| SOL-06 | ALQ-06 | `qa/cuenta.spec.js`, Postman 05 | Cubierto |
-| SOL-02 | ALQ-07 | `api/rental-requests-rules.test.ts` | Cubierto |
-| HU-14 | ALQ-08 | `api/rental-requests-rules.test.ts`, Postman 05 | Cubierto |
-| HU-20, HU-21, RN-06 | ALQ-09 | `api/contracts.test.ts`, Postman 07 | Parcial: falta el recorrido en la web |
-| SOL-06, HU-42 | ALQ-10 | `api/rental-requests-cancel.test.ts` | Cubierto con Stripe simulado |
+| SOL-06 | ALQ-06 | `qa/cuenta.spec.js`, Postman 05, `karate/respuesta` | Cubierto |
+| SOL-02 | ALQ-07 | `api/rental-requests-rules.test.ts`, `karate/respuesta` | Cubierto |
+| HU-14 | ALQ-08 | `api/rental-requests-rules.test.ts`, Postman 05, `karate/fechas` | Cubierto |
+| HU-20, HU-21, RN-06 | ALQ-09 | `api/contracts.test.ts`, Postman 07, `karate/flujo-completo` | Parcial: falta el recorrido en la web |
+| SOL-06, HU-42 | ALQ-10 | `api/rental-requests-cancel.test.ts`, `karate/respuesta` | Cubierto con Stripe simulado |
 | HU-03, CAT-07 | PER-01 | `qa/roles.api.spec.js` | Cubierto |
-| HU-03, HU-35 | PER-02 | `qa/roles.api.spec.js` | Cubierto |
+| HU-03, HU-35 | PER-02 | `qa/roles.api.spec.js`, `karate/roles` | Cubierto |
 | AUTH-06, RN-04 | PER-03 | `qa/roles.api.spec.js`, `mw/dev-auth-roles.test.ts` | Cubierto |
-| HU-16, HU-35 | PER-04 | `qa/roles.api.spec.js`, `api/authorization.test.ts` | Cubierto |
-| HU-17, RN-03 | PER-05 | `api/authorization.test.ts` | Cubierto |
-| HU-10, HU-12 | PER-06 | `api/authorization.test.ts` | Cubierto |
+| HU-16, HU-35 | PER-04 | `qa/roles.api.spec.js`, `api/authorization.test.ts`, `karate/roles` | Cubierto |
+| HU-17, RN-03 | PER-05 | `api/authorization.test.ts`, `karate/roles` | Cubierto |
+| HU-10, HU-12 | PER-06 | `api/authorization.test.ts`, `karate/roles` | Cubierto |
 | HU-29, ADMIN-02 | PER-07 | `api/hardening.test.ts`, Postman 13 | Parcial: falta el panel en la web |
 | HU-23, PAY-01, PAY-05 | PAG-01 | `api/payments.test.ts` | Parcial: el pago con tarjeta solo se ha probado a mano |
 | HU-24, HU-42 | PAG-02 | `api/payments.test.ts`, Postman 06 | Cubierto |

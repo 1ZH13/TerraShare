@@ -21,7 +21,8 @@
     "qa:up": "node qa/entorno.mjs up",
     "qa:reset": "node qa/entorno.mjs reset",
     "qa:down": "node qa/entorno.mjs down",
-    "qa:postman": "cd qa && bun run postman"
+    "qa:postman": "cd qa && bun run postman",
+    "qa:karate": "node qa/karate.mjs"
   },
   "devDependencies": {
     "npm-run-all2": "^8.0.4"
