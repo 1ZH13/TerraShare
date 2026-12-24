@@ -70,6 +70,7 @@ export interface CreatedRentalRequest {
 export async function createRentalRequest(
   rawInput: unknown,
   tenantId: string,
+  role: ActingUser["role"] = "user",
 ): Promise<CreatedRentalRequest> {
   const data = CreateRentalRequestSchema.parse(rawInput ?? {});
   const operation = data.operation ?? "alquiler";
@@ -105,7 +106,7 @@ export async function createRentalRequest(
     });
 
     await createAuditEvent({
-      actor: { id: tenantId, role: "user" },
+      actor: { id: tenantId, role },
       entity: "rental_request",
       action: "created",
       entityId: record.id,
@@ -138,7 +139,7 @@ export async function createRentalRequest(
   });
 
   await createAuditEvent({
-    actor: { id: tenantId, role: "user" },
+    actor: { id: tenantId, role },
     entity: "rental_request",
     action: "created",
     entityId: record.id,
@@ -165,5 +166,5 @@ export const createRentalRequestTool: ToolDefinition<typeof createRentalRequestI
     "Crea una solicitud de alquiler (o de compra) sobre un terreno, a nombre del arrendatario autenticado. Valida período y uso, bloquea si el solicitante es el dueño, y devuelve la solicitud creada con estado inicial 'pending_owner'.",
   inputSchema: createRentalRequestInput,
   requires: "user",
-  handler: (args, ctx) => createRentalRequest(args, (ctx.actingUser as ActingUser).id),
+  handler: (args, ctx) => createRentalRequest(args, ctx.actingUser!.id, ctx.actingUser!.role),
 };

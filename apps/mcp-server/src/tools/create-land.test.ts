@@ -27,6 +27,13 @@ describe("create_land tool (HU-65)", () => {
     expect(land.title).toBe("Finca agrícola en Boquete");
   });
 
+  it("audita con el rol de quien lo crea", async () => {
+    const land = await createLand(validInput(), "user_admin", "admin");
+
+    const event = await AuditEvent.findOne({ entityId: land.id }).lean();
+    expect(event).toMatchObject({ actorId: "user_admin", actorRole: "admin" });
+  });
+
   it("persiste el terreno en Mongo (recuperable por id)", async () => {
     const land = await createLand(validInput(), OWNER);
 
