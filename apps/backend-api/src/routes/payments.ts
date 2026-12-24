@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
-import Stripe from "stripe";
+import type Stripe from "stripe";
 import {
   CreatePaymentIntentSchema,
   CreateCheckoutSessionSchema,
@@ -31,9 +31,15 @@ import {
   markWebhookProcessed,
   releaseWebhook,
 } from "../lib/payments-idempotency";
+import {
+  buildCheckoutSessionParams,
+  computePaymentAmount,
+  extractPaymentIntentId,
+} from "../lib/payments-checkout";
 import { voidAgreementAfterFullRefund } from "../lib/payments-agreement";
 import { resumeOpenIntent, withRequestLock } from "../lib/payments-open-intent";
 import { buildReceipt } from "../lib/payments-receipt";
+import { createStripeClient } from "../lib/stripe-client";
 import { mapStripeError } from "../lib/stripe-errors";
 import type { AppEnv } from "../types";
 
@@ -73,18 +79,6 @@ const failedWebhookEvents = new Set([
  */
 const settledStatuses = new Set(["paid", "partially_refunded", "refunded"]);
 
-function extractPaymentIntentId(paymentIntent: StripeEventObject["payment_intent"]) {
-  if (typeof paymentIntent === "string") {
-    return paymentIntent;
-  }
-
-  if (paymentIntent && typeof paymentIntent === "object" && typeof paymentIntent.id === "string") {
-    return paymentIntent.id;
-  }
-
-  return undefined;
-}
-
 async function resolvePaymentIdFromWebhook(event: StripeWebhookEvent) {
   const object = event.data?.object;
   if (!object) {
@@ -123,40 +117,13 @@ async function resolvePaymentIdFromWebhook(event: StripeWebhookEvent) {
 
 function getStripeClient() {
   if (testStripeClient) return testStripeClient;
-
-  if (!env.stripeSecretKey) {
-    return null;
-  }
-
-  if (env.stripeSecretKey === "sk_test_placeholder") {
-    return null;
-  }
-
-  if (!stripeClient) {
-    stripeClient = new Stripe(env.stripeSecretKey, { apiVersion: "2026-03-25.dahlia" });
-  }
-
+  stripeClient ??= createStripeClient(env.stripeSecretKey);
   return stripeClient;
 }
 
 /** Inyecta un cliente de Stripe falso (solo para tests). */
 export function __setStripeClientForTests(fake: Stripe | null): void {
   testStripeClient = fake;
-}
-
-async function computePaymentAmount(rentalRequestId: string, fallback = 1000) {
-  const request = await RentalRequest.findOne({ id: rentalRequestId }).lean();
-  if (!request) return fallback;
-
-  const land = await Land.findOne({ id: request.landId }).lean();
-
-  // Compra/venta: se cobra la oferta acordada, o el precio de venta del
-  // terreno como respaldo. El alquiler cobra el precio mensual (primer mes).
-  if (request.operation === "venta") {
-    return request.offerAmount ?? land?.salePrice ?? fallback;
-  }
-
-  return land?.priceRule?.pricePerMonth ?? fallback;
 }
 
 type PaymentLean = {
@@ -481,41 +448,16 @@ paymentRoutes.post("/payments/checkout-session", requireAuth, async (c) => {
   const stripe = getStripeClient();
 
   if (stripe) {
-    const feeMetadata = {
-      presentmentCurrency: body.currency,
-      platformFeeAmount: String(breakdown.platformFeeAmount),
-      netAmount: String(breakdown.netAmount),
-    };
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      client_reference_id: payment.id,
-      success_url: body.successUrl,
-      cancel_url: body.cancelUrl,
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: stripeChargeCurrency(body.currency),
-            unit_amount: toStripeMinorUnits(breakdown.grossAmount),
-            product_data: {
-              name: `TerraShare rental ${request.id}`,
-            },
-          },
-        },
-      ],
-      metadata: {
+    const session = await stripe.checkout.sessions.create(
+      buildCheckoutSessionParams({
         paymentId: payment.id,
         rentalRequestId: request.id,
-        ...feeMetadata,
-      },
-      payment_intent_data: {
-        metadata: {
-          paymentId: payment.id,
-          rentalRequestId: request.id,
-          ...feeMetadata,
-        },
-      },
-    }, { idempotencyKey: idempotencyKey ?? payment.id });
+        breakdown,
+        successUrl: body.successUrl,
+        cancelUrl: body.cancelUrl,
+      }),
+      { idempotencyKey: idempotencyKey ?? payment.id },
+    );
 
     const paymentIntentId = extractPaymentIntentId(session.payment_intent);
 
