@@ -528,6 +528,7 @@ export function buildDemoData(): Built {
       phone: `+507 6${between(100, 999)}-${between(1000, 9999)}`,
       province: a.province,
       marketPreference: a.marketPreference,
+      showPhone: true,
     },
     verified: a.verified ?? false,
     deletedAt: null,

@@ -37,18 +37,24 @@ export default function ProfilePage() {
       ? "ofrezco"
       : "busco",
   );
-  // TODO: sin backend para estas preferencias; estado local por ahora.
   const [emailNotif, setEmailNotif] = useState(true);
   const [showPhone, setShowPhone] = useState(false);
+  // Hasta conocer lo guardado no se pueden cambiar: se pisaría sin querer.
+  const [prefsReady, setPrefsReady] = useState(false);
+  const [prefsMsg, setPrefsMsg] = useState("");
 
   useEffect(() => {
     let active = true;
     getMe()
       .then((me) => {
-        if (active && me?.profile?.phone) setPhone(me.profile.phone);
+        if (!active || !me) return;
+        if (me.profile?.phone) setPhone(me.profile.phone);
+        setEmailNotif(me.profile?.emailNotifications !== false);
+        setShowPhone(me.profile?.showPhone === true);
+        setPrefsReady(true);
       })
       .catch(() => {
-        /* ignore — phone stays empty */
+        if (active) setPrefsMsg("No pudimos cargar tus preferencias.");
       });
     return () => {
       active = false;
@@ -70,6 +76,23 @@ export default function ProfilePage() {
       setPhoneMsg(err instanceof Error ? err.message : "Error al guardar");
     } finally {
       setSavingPhone(false);
+    }
+  };
+
+  const savePreference = async (
+    change: { emailNotifications: boolean } | { showPhone: boolean },
+  ) => {
+    setPrefsReady(false);
+    setPrefsMsg("");
+    try {
+      await updateMyProfile(change);
+      if ("showPhone" in change) setShowPhone(change.showPhone);
+      else setEmailNotif(change.emailNotifications);
+      setPrefsMsg("Preferencias guardadas");
+    } catch {
+      setPrefsMsg("No se pudo guardar la preferencia. Inténtalo de nuevo.");
+    } finally {
+      setPrefsReady(true);
     }
   };
 
@@ -186,7 +209,7 @@ export default function ProfilePage() {
         <div className="pf-pref">
           <div>
             <div className="pf-pref__label">Notificaciones por correo</div>
-            <div className="pf-pref__hint">Solicitudes, mensajes y estados</div>
+            <div className="pf-pref__hint">Terrenos nuevos que coinciden con tus búsquedas guardadas</div>
           </div>
           <button
             type="button"
@@ -194,7 +217,8 @@ export default function ProfilePage() {
             aria-checked={emailNotif}
             aria-label="Notificaciones por correo"
             className={`pf-toggle ${emailNotif ? "is-on" : ""}`}
-            onClick={() => setEmailNotif((v) => !v)}
+            disabled={!prefsReady}
+            onClick={() => savePreference({ emailNotifications: !emailNotif })}
           >
             <span className="pf-toggle__knob" />
           </button>
@@ -210,11 +234,13 @@ export default function ProfilePage() {
             aria-checked={showPhone}
             aria-label="Mostrar mi teléfono en el chat"
             className={`pf-toggle ${showPhone ? "is-on" : ""}`}
-            onClick={() => setShowPhone((v) => !v)}
+            disabled={!prefsReady}
+            onClick={() => savePreference({ showPhone: !showPhone })}
           >
             <span className="pf-toggle__knob" />
           </button>
         </div>
+        <div className="pf-save-msg" role="status">{prefsMsg}</div>
       </div>
 
       {/* cuenta */}
