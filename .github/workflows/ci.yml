@@ -149,6 +149,12 @@ jobs:
       # Sin setup-buildx-action a propósito: el builder por defecto de dockerd
       # permite `network: host` en el build (que el web necesita para el
       # prerender del shell SPA); el driver docker-container exigiría entitlement.
+      # Señuelos: en un equipo real estos archivos existen y llevan claves.
+      - name: Crear archivos privados de prueba
+        run: |
+          for file in .env.local apps/backend-api/.env apps/backend-api/.env.local apps/web/.env .mcp.json credenciales-locales.md; do
+            echo "SENUELO=1" > "$file"
+          done
       - name: Build images via compose
         run: docker compose build
         env:
@@ -156,3 +162,11 @@ jobs:
           VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
           MONGO_ROOT_USERNAME: ci
           MONGO_ROOT_PASSWORD: ci
+      - name: Comprobar que las imágenes no llevan archivos privados
+        run: |
+          for image in terrashare-backend-api terrashare-web; do
+            found=$(docker run --rm --entrypoint sh "$image" -c "find / -xdev \( -name .env -o -name '.env.*' -o -name .mcp.json -o -name credenciales-locales.md \) ! -name .env.example ! -path '*/node_modules/*' ! -path '/proc/*'")
+            if [ -n "$found" ]; then
+              echo "Archivos privados en $image:"; echo "$found"; exit 1
+            fi
+          done
