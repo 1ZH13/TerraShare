@@ -1,7 +1,7 @@
 import { z, type ZodRawShape } from "zod";
 import { CreateCheckoutSessionSchema } from "@terrashare/shared";
 
-import { Payment, RentalRequest } from "@backend/db/schemas";
+import { Payment, RentalRequest, type RentalRequestStatus } from "@backend/db/schemas";
 import { createAuditEvent } from "@backend/store/audit";
 import {
   buildCheckoutSessionParams,
@@ -49,7 +49,7 @@ export const createPaymentSessionInput: ZodRawShape = {
 };
 
 /** Estados en los que una solicitud es pagable. */
-const PAYABLE_STATUSES = ["approved", "pending_payment"];
+const PAYABLE_STATUSES: RentalRequestStatus[] = ["approved", "pending_payment"];
 
 /** Resultado de la tool: nunca incluye secretos de Stripe. */
 export interface PaymentSessionResult {
