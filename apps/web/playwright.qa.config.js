@@ -18,7 +18,8 @@ export default defineConfig({
     baseURL: process.env.QA_WEB_URL || "http://localhost:8180",
     // La de los usuarios: con otra no se ven los errores de fechas corridas.
     timezoneId: "America/Panama",
-    trace: "retain-on-failure",
+    // La traza guarda la sesión: no debe acabar en un informe público de GitHub.
+    trace: process.env.CI ? "off" : "retain-on-failure",
     screenshot: "only-on-failure",
   },
   projects: [{ name: "qa", use: { ...devices["Desktop Chrome"] } }],
