@@ -15,7 +15,7 @@ Pasada completa desde `qa:reset`, con el entorno reconstruido:
 | Bun, API | Rutas, permisos, pagos y límites | 565 de 565 |
 | Bun, servidor MCP | Sus herramientas y permisos | 380 de 380 |
 | Bun, web | Lógica de la interfaz | 56 de 56 |
-| Playwright, API simulada | Pantallas, accesibilidad y sesión | 60 de 60 al repetirla; ver abajo |
+| Playwright, API simulada | Pantallas, accesibilidad y sesión | 61 de 61, tres veces seguidas |
 | Playwright, QA | Web, API y base reales | 9 de 9 |
 | Postman | Todos los grupos de la API | 105 peticiones, 307 comprobaciones |
 | Karate | Alquiler, permisos y filtro por área | 61 de 61 |
@@ -24,9 +24,11 @@ Pasada completa desde `qa:reset`, con el entorno reconstruido:
 
 Los tipos de la API, la web y el servidor MCP también compilan sin errores.
 
-La suite de Playwright con API simulada falló en dos de tres ejecuciones, con 3 y 4 pruebas del
-servidor de desarrollo. Ese servidor tarda unos 20 segundos en arrancar en frío en este portátil, justo
-el límite que esperan; ocurre igual sin los últimos cambios. Lanzadas aparte pasaron las tres veces.
+La suite de Playwright con API simulada fallaba a ratos: cuatro pruebas abrían a la vez el servidor de
+desarrollo recién arrancado y la página tardaba 20,6 s, más que su espera. Ahora un paso previo
+aguarda a que la página cargue entera, y la web descarga solo el español de los textos de Clerk.
+Cada prueba tarda ahora unos 12 s. No se usaron reintentos ni se amplió su espera.
+Con los 8 GB del portátil casi llenos, una ejecución se cortó antes de empezar: conviene parar QA antes.
 
 ### Carga
 

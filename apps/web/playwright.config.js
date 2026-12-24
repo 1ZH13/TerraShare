@@ -55,10 +55,16 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] }
     },
     {
+      name: "dev-server",
+      testMatch: /dev-server\.setup\.js$/,
+      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:5174" }
+    },
+    {
       // Mismas pruebas de interactividad, contra el servidor de desarrollo:
       // aquí el documento llega renderizado por el servidor, así que si la
       // hidratación no engancha, el marcado se ve pero nada responde.
       name: "dev-ssr",
+      dependencies: ["dev-server"],
       testMatch: /\.ssr\.spec\.js$/,
       use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:5174" }
     },
