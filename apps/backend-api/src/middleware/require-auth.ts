@@ -134,21 +134,45 @@ export function upsertAuthUser(authUser: AuthContextUser) {
   return merged;
 }
 
+/**
+ * Trae de Mongo al usuario del acceso de desarrollo la primera vez que aparece.
+ * Sin esto, un usuario sembrado entraría sin su rol, su perfil ni su bloqueo.
+ */
+async function loadDevUser(id: string): Promise<void> {
+  const { users } = getStore();
+  if (users.has(id)) return;
+  const saved = await User.findOne({ clerkUserId: id })
+    .select("email role status profile")
+    .lean()
+    .catch(() => null);
+  if (!saved || users.has(id)) return;
+  users.set(id, {
+    id,
+    clerkUserId: id,
+    email: saved.email,
+    role: saved.role === "admin" ? "admin" : "user",
+    status: saved.status === "blocked" ? "blocked" : "active",
+    profile: { ...saved.profile } as AuthContextUser["profile"],
+  });
+}
+
 export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
   const roleHeader = c.req.header("x-dev-role");
   const userIdHeader = c.req.header("x-dev-user-id");
   if ((roleHeader || userIdHeader) && env.allowDevAuthBypass) {
     const devUserId = userIdHeader ?? "dev_user";
+    await loadDevUser(devUserId);
+    const known = getStore().users.get(devUserId);
     const devUser: AuthContextUser = {
       id: devUserId,
       clerkUserId: devUserId,
-      email: "dev@example.com",
+      email: known?.email ?? "dev@example.com",
       // Sin cabecera de rol vale el del usuario sembrado, si existe.
       role: roleHeader
         ? roleHeader === "admin" ? "admin" : "user"
-        : getStore().users.get(devUserId)?.role ?? "user",
+        : known?.role ?? "user",
       status: "active",
-      profile: { fullName: "Developer" },
+      profile: { fullName: known?.profile.fullName ?? "Developer" },
     };
 
     const persistedDevUser = upsertAuthUser(devUser);

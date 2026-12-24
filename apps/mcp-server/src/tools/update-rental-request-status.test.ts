@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach } from "bun:test";
 
-import { Land, RentalRequest, User } from "@backend/db/schemas";
+import { Land, Notification, RentalRequest, User } from "@backend/db/schemas";
 import { updateRentalRequestStatus } from "./update-rental-request-status";
 
 const ownerUser = { id: "user_seed", role: "user" };
@@ -14,6 +14,7 @@ describe("update_rental_request_status tool (HU-72)", () => {
       { clerkUserId: "user_seed", email: "seed@test.com", role: "user", status: "active", profile: { fullName: "Seed Owner" } },
       { upsert: true },
     );
+    await Notification.deleteMany({});
     await RentalRequest.deleteMany({});
     await RentalRequest.insertMany([
       {
@@ -46,6 +47,7 @@ describe("update_rental_request_status tool (HU-72)", () => {
   it("owner aprueba solicitud pendiente", async () => {
     const res = await updateRentalRequestStatus({ requestId: "req_pending", nextStatus: "approved" }, ownerUser);
     expect((res as { status: string }).status).toBe("approved");
+    expect(await Notification.countDocuments({ userId: "user_regular", type: "request_approved" })).toBe(1);
   });
 
   it("owner intenta aprobar solicitud con solapamiento temporal y falla", async () => {

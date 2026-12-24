@@ -360,7 +360,7 @@ export default function ReservePage() {
                     <label className="rsv-label" htmlFor="offerAmount">
                       Tu oferta (USD)
                     </label>
-                    <input
+                    <input data-testid="reserve-offer-input"
                       id="offerAmount"
                       className="rsv-input"
                       type="number"
@@ -384,7 +384,7 @@ export default function ReservePage() {
                         <label className="rsv-label" htmlFor="startDate">
                           Fecha de inicio
                         </label>
-                        <input
+                        <input data-testid="reserve-start-input"
                           id="startDate"
                           className="rsv-input"
                           type="date"
@@ -399,7 +399,7 @@ export default function ReservePage() {
                         <label className="rsv-label" htmlFor="endDate">
                           Fecha de fin
                         </label>
-                        <input
+                        <input data-testid="reserve-end-input"
                           id="endDate"
                           className="rsv-input"
                           type="date"
@@ -419,13 +419,13 @@ export default function ReservePage() {
                       {allowedUses.length <= 1 ? (
                         // Un solo uso permitido: no se elige, se muestra. El
                         // valor ya lo fijó el efecto de arriba.
-                        <div className="rsv-input rsv-input--static" id="intendedUse">
+                        <div data-testid="reserve-use-fixed" className="rsv-input rsv-input--static" id="intendedUse">
                           {allowedUses.length === 1
                             ? labelForUse(allowedUses[0])
                             : "El dueño no especificó un uso"}
                         </div>
                       ) : (
-                        <select
+                        <select data-testid="reserve-use-select"
                           id="intendedUse"
                           className="rsv-input"
                           value={form.intendedUse}
@@ -449,7 +449,7 @@ export default function ReservePage() {
                   <label className="rsv-label" htmlFor="notes">
                     Mensaje al propietario
                   </label>
-                  <textarea
+                  <textarea data-testid="reserve-notes-input"
                     id="notes"
                     className="rsv-input"
                     value={form.notes}
@@ -464,10 +464,10 @@ export default function ReservePage() {
                   />
                 </div>
 
-                {error && <div className="rsv-error">{error}</div>}
+                {error && <div data-testid="reserve-error" className="rsv-error">{error}</div>}
 
                 <div className="rsv-actions">
-                  <button type="submit" className="rsv-submit" disabled={submitting}>
+                  <button data-testid="reserve-submit-button" type="submit" className="rsv-submit" disabled={submitting}>
                     {submitting ? "Enviando…" : "Enviar solicitud"}
                   </button>
                   <Link to={landId ? "/lands/$id" : "/catalog"} params={{ id: landId }} className="rsv-cancel">

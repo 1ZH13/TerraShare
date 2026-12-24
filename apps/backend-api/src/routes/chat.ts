@@ -75,6 +75,11 @@ chatRoutes.get("/chats", requireAuth, async (c) => {
     }),
   );
 
+  // Primero la conversación con el mensaje más reciente.
+  const lastActivity = (chat: (typeof enriched)[number]) =>
+    new Date(chat.lastMessage?.createdAt ?? chat.createdAt).getTime();
+  enriched.sort((a, b) => lastActivity(b) - lastActivity(a));
+
   return success(c, enriched);
 });
 

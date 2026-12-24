@@ -72,7 +72,7 @@ export default function PrivacyPage() {
         <p style={{ margin: "0 0 1rem", opacity: 0.7, fontSize: "0.9rem" }}>
           {t("privacy.export_desc")}
         </p>
-        <button className="btn btn-primary" onClick={handleExport} disabled={exporting}>
+        <button data-testid="privacy-export-button" className="btn btn-primary" onClick={handleExport} disabled={exporting}>
           {exporting ? "Exportando..." : t("privacy.export_button")}
         </button>
         {exportData && (
@@ -101,16 +101,16 @@ export default function PrivacyPage() {
           {t("privacy.delete_desc")}
         </p>
         {!confirmDelete ? (
-          <button className="btn btn-ghost" style={{ borderColor: "var(--danger)", color: "var(--danger)" }} onClick={() => setConfirmDelete(true)}>
+          <button data-testid="privacy-delete-button" className="btn btn-ghost" style={{ borderColor: "var(--danger)", color: "var(--danger)" }} onClick={() => setConfirmDelete(true)}>
             {t("privacy.delete_button")}
           </button>
         ) : (
           <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
             <span style={{ fontWeight: 600 }}>¿Estás seguro?</span>
-            <button className="btn btn-ghost" onClick={() => setConfirmDelete(false)} disabled={deleting}>
+            <button data-testid="privacy-delete-cancel-button" className="btn btn-ghost" onClick={() => setConfirmDelete(false)} disabled={deleting}>
               Cancelar
             </button>
-            <button className="btn btn-primary" style={{ background: "var(--danger)" }} onClick={handleDelete} disabled={deleting}>
+            <button data-testid="privacy-delete-confirm-button" className="btn btn-primary" style={{ background: "var(--danger)" }} onClick={handleDelete} disabled={deleting}>
               {deleting ? "Eliminando..." : "Sí, eliminar"}
             </button>
           </div>

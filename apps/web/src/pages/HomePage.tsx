@@ -174,18 +174,18 @@ function BuscoHome({ name }: { name: string }) {
             {requests.slice(0, 6).map((req) => {
               const status = REQUEST_STATUS[req.status];
               return (
-                <div key={req.id} className="hm-req">
+                <div data-testid={`sent-request-${req.id}`} key={req.id} className="hm-req">
                   <div className="hm-req__top">
                     <span className="hm-req__title">
                       {req.operation === "venta" ? "Compra" : useLabel(req.intendedUse)}
                     </span>
-                    <span className={`hm-badge ${status.badge}`}>{status.label}</span>
+                    <span data-testid="sent-request-status" className={`hm-badge ${status.badge}`}>{status.label}</span>
                   </div>
                   <div className="hm-req__meta">
                     <Calendar size={14} /> {formatPeriod(req.period?.startDate, req.period?.endDate)}
                   </div>
                   {status.foot === "pay" ? (
-                    <Link to="/pay/$requestId" params={{ requestId: req.id }} className="hm-req__pay">
+                    <Link data-testid="sent-request-pay-link" to="/pay/$requestId" params={{ requestId: req.id }} className="hm-req__pay">
                       <CreditCard size={16} /> Completar pago
                     </Link>
                   ) : status.foot === "active" ? (
@@ -379,6 +379,11 @@ function OfrezcoHome() {
   const activeCount = landsState === "ready" ? String(lands.length) : "—";
   /** «Nuevas» son las que esperan respuesta del dueño. */
   const pending = received.filter((r) => r.status === "pending_owner");
+  // Las pendientes van primero y todas: este es el único sitio donde se responden.
+  const shown = [...pending, ...received.filter((r) => r.status !== "pending_owner")].slice(
+    0,
+    Math.max(6, pending.length),
+  );
   const pendingCount = receivedState === "ready" ? String(pending.length) : "—";
   const titleOf = (landId: string) => lands.find((l) => l.id === landId)?.title ?? "Tu terreno";
 
@@ -458,16 +463,16 @@ function OfrezcoHome() {
             />
           ) : (
             <div className="hm-grid3">
-              {received.slice(0, 6).map((req) => {
+              {shown.map((req) => {
                 const status = REQUEST_STATUS[req.status];
                 const esperando = req.status === "pending_owner";
                 const requester = tenantNames[req.tenantId];
                 const isSaleReq = req.operation === "venta";
                 return (
-                  <div key={req.id} className="hm-req">
+                  <div data-testid={`received-request-${req.id}`} key={req.id} className="hm-req">
                     <div className="hm-req__top">
                       <span className="hm-req__title">{titleOf(req.landId)}</span>
-                      <span className={`hm-badge ${status.badge}`}>{status.label}</span>
+                      <span data-testid="received-request-status" className={`hm-badge ${status.badge}`}>{status.label}</span>
                     </div>
                     {/* Quién la envía: antes solo se veía el terreno. */}
                     <div className="hm-req__who">
@@ -495,7 +500,7 @@ function OfrezcoHome() {
                         rechaza cualquier otra transición. */}
                     {esperando ? (
                       <div className="hm-req__actions">
-                        <button
+                        <button data-testid="received-request-approve-button"
                           type="button"
                           className="hm-req__accept"
                           disabled={answering === req.id}
@@ -503,7 +508,7 @@ function OfrezcoHome() {
                         >
                           <Check size={15} /> Aprobar
                         </button>
-                        <button
+                        <button data-testid="received-request-reject-button"
                           type="button"
                           className="hm-req__reject"
                           disabled={answering === req.id}

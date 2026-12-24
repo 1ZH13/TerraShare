@@ -92,6 +92,7 @@ El panel `/dashboard/admin` está protegido por rol. Un usuario es admin cuando 
 | **Retomar el trabajo** | [Estado del proyecto](docs/ESTADO.md) |
 | Ramas, commits y PR | [Flujo de trabajo](docs/WORKFLOW.md) |
 | Arrancar y probar | [Puesta en marcha](docs/SETUP_AND_COMMANDS.md) · [Stripe en desarrollo](docs/STRIPE_DEV_SETUP.md) |
+| Probar a fondo (QA) | [Entorno, plan y casos](qa/README.md) |
 | Entender el código | [Arquitectura](docs/ARCHITECTURE.md) · [Endpoints](apps/backend-api/docs/API_ENDPOINTS.md) · [Migraciones](docs/MIGRATION.md) |
 | Producto | [PRD](docs/PRD.md) · [Historias de usuario](docs/historias-usuario/index.html) |
 | Seguridad | [Configuración](docs/SECURITY_CONFIG.md) · [Reglas del MCP](docs/MCP_SECURITY_RULES.md) · [Correcciones](apps/backend-api/docs/SECURITY_FIXES.md) |

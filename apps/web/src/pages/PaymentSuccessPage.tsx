@@ -59,7 +59,7 @@ export default function PaymentSuccessPage() {
           {isPaid ? <Check size={42} strokeWidth={2.5} /> : <Clock size={40} strokeWidth={2.2} />}
         </div>
 
-        <h1 className="co-title">{isPaid ? "¡Pago confirmado!" : verify === "checking" ? "Verificando pago…" : "Pago en proceso"}</h1>
+        <h1 data-testid="payment-result-title" className="co-title">{isPaid ? "¡Pago confirmado!" : verify === "checking" ? "Verificando pago…" : "Pago en proceso"}</h1>
         <p className="co-text">
           {isPaid ? (
             paidMessage(operation)

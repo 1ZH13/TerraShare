@@ -79,7 +79,7 @@ contractRoutes.get("/contracts", requireAuth, async (c) => {
     ? {}
     : { $or: [{ ownerId: authUser.id }, { tenantId: authUser.id }] };
 
-  const contracts = await Contract.find(query).lean();
+  const contracts = await Contract.find(query).sort({ createdAt: -1 }).lean();
   return success(c, contracts);
 });
 

@@ -97,7 +97,7 @@ export default function NotificationsPage() {
       <div className="ntf-head">
         <h1 className="ntf-title">Notificaciones</h1>
         {hasUnread && (
-          <button type="button" className="ntf-markall" onClick={markAllRead} disabled={marking}>
+          <button data-testid="notifications-read-all-button" type="button" className="ntf-markall" onClick={markAllRead} disabled={marking}>
             Marcar todas como leídas
           </button>
         )}

@@ -283,7 +283,7 @@ adminRoutes.get("/admin/rental-requests", requireAuth, requireAdmin, async (c) =
     if (demoIds.size > 0) query.tenantId = { $nin: [...demoIds] };
   }
 
-  let requests = await RentalRequest.find(query).lean();
+  let requests = await RentalRequest.find(query).sort({ createdAt: -1 }).lean();
 
   if (search) {
     const landIds = [...new Set(requests.map((r) => r.landId))];

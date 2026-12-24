@@ -61,7 +61,7 @@ export default function ContractActions({ contract, userId, onChange }: Contract
   return (
     <div style={{ marginTop: "1rem" }}>
       {action && !confirming && (
-        <button type="button" style={PRIMARY_BUTTON_STYLE} onClick={() => setConfirming(true)}>
+        <button data-testid={`contract-${action}-button`} type="button" style={PRIMARY_BUTTON_STYLE} onClick={() => setConfirming(true)}>
           {action === "sign" ? <PenLine size={16} /> : <CheckCircle2 size={16} />} {copy[action].button}
         </button>
       )}
@@ -74,10 +74,10 @@ export default function ContractActions({ contract, userId, onChange }: Contract
         >
           <p style={{ margin: "0 0 0.75rem", fontSize: "0.9rem" }}>{copy[action].warning}</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-            <button type="button" style={PRIMARY_BUTTON_STYLE} onClick={run} disabled={busy}>
+            <button data-testid="contract-confirm-button" type="button" style={PRIMARY_BUTTON_STYLE} onClick={run} disabled={busy}>
               {busy ? copy[action].busy : copy[action].confirm}
             </button>
-            <button type="button" style={BUTTON_STYLE} onClick={() => setConfirming(false)} disabled={busy}>
+            <button data-testid="contract-cancel-button" type="button" style={BUTTON_STYLE} onClick={() => setConfirming(false)} disabled={busy}>
               Cancelar
             </button>
           </div>

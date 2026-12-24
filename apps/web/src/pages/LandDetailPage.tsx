@@ -94,6 +94,8 @@ export default function LandDetailPage() {
   const navigate = useNavigate();
   const { openSignIn } = useClerk();
   const { isSignedIn, user } = useUser();
+  // Hasta saber si hay sesión, pulsar aquí no llevaría a ninguna parte.
+  const sessionPending = isSignedIn === undefined;
 
   const [land, setLand] = useState<DetailLand | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -547,7 +549,7 @@ export default function LandDetailPage() {
                 </span>
               )}
             </div>
-            <h1 className="det-title">{land.title}</h1>
+            <h1 data-testid="land-title" className="det-title">{land.title}</h1>
             <p className="det-loc">
               <MapPin size={17} /> {locationText} · {land.area} hectáreas
             </p>
@@ -653,7 +655,7 @@ export default function LandDetailPage() {
                 // «Preguntar al dueño» en su propia ficha, lo segundo abriendo
                 // un chat consigo mismo. Se le ofrece lo que sí le sirve.
                 <>
-                  <p className="det-own-note">Esta publicación es tuya.</p>
+                  <p data-testid="land-own-note" className="det-own-note">Esta publicación es tuya.</p>
                   <Link to="/dashboard/lands" className="det-btn det-btn--primary">
                     Gestionar mis terrenos <ArrowRight size={18} />
                   </Link>
@@ -661,7 +663,7 @@ export default function LandDetailPage() {
               ) : (
                 <>
                   {offersRent && (
-                    <button
+                    <button data-testid="land-rent-button" disabled={sessionPending}
                       type="button"
                       className="det-btn det-btn--primary"
                       onClick={() => goReserve("alquiler")}
@@ -670,7 +672,7 @@ export default function LandDetailPage() {
                     </button>
                   )}
                   {offersSale && (
-                    <button
+                    <button data-testid="land-buy-button" disabled={sessionPending}
                       type="button"
                       className={`det-btn ${offersRent ? "det-btn--ghost" : "det-btn--primary"}`}
                       onClick={() => goReserve("venta")}
@@ -678,7 +680,7 @@ export default function LandDetailPage() {
                       Solicitar compra <ArrowRight size={18} />
                     </button>
                   )}
-                  <button type="button" className="det-btn det-btn--ghost" onClick={handleContact}>
+                  <button data-testid="land-contact-button" disabled={sessionPending} type="button" className="det-btn det-btn--ghost" onClick={handleContact}>
                     <MessageCircle size={17} /> Preguntar al dueño
                   </button>
                 </>

@@ -18,6 +18,8 @@
  * La cuenta principal juega **de dueño y de arrendatario a la vez**, para que
  * las dos caras del producto tengan datos en la misma sesión.
  */
+import { createHash } from "node:crypto";
+
 import mongoose from "mongoose";
 
 import {
@@ -31,14 +33,21 @@ import { photoUrl, storeLandPhoto } from "../lib/land-photos";
 // ─── Utilidades deterministas ────────────────────────────────────────────────
 
 /** PRNG con semilla (mulberry32): el mismo seed produce siempre los mismos datos. */
-function makeRng(seed: number): () => number {
+function makeRng(seed: number): (() => number) & { rewind: () => void } {
   let a = seed >>> 0;
-  return () => {
+  let mark: number | undefined;
+  const next = () => {
     a = (a + 0x6d2b79f5) >>> 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  /** Vuelve al punto de la primera llamada: así cada siembra repite la secuencia. */
+  const rewind = () => {
+    mark ??= a;
+    a = mark;
+  };
+  return Object.assign(next, { rewind });
 }
 
 const rng = makeRng(20260721);
@@ -46,11 +55,17 @@ const pick = <T>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)];
 const between = (min: number, max: number): number => Math.floor(rng() * (max - min + 1)) + min;
 
 const DAY = 24 * 60 * 60 * 1000;
-const NOW = Date.now();
+// Con `SEED_BASE_DATE` todas las fechas cuelgan de ese día y se repiten siempre.
+const NOW = process.env.SEED_BASE_DATE ? Date.parse(process.env.SEED_BASE_DATE) : Date.now();
+if (Number.isNaN(NOW)) throw new Error("[seed-demo] SEED_BASE_DATE no es una fecha válida");
 const daysAgo = (n: number): Date => new Date(NOW - n * DAY);
 const daysAhead = (n: number): Date => new Date(NOW + n * DAY);
 /** Fecha en formato `YYYY-MM-DD`, que es como la guardan los campos de tipo texto. */
 const ymd = (d: Date): string => d.toISOString().slice(0, 10);
+
+/** Id de Mongo derivado de una clave, para que no cambie entre siembras. */
+const stableObjectId = (key: string) =>
+  new mongoose.mongo.ObjectId(createHash("sha256").update(key).digest("hex").slice(0, 24));
 
 // ─── Actores ─────────────────────────────────────────────────────────────────
 
@@ -515,6 +530,7 @@ interface Built {
 const PLATFORM_FEE_RATE = 0.05;
 
 export function buildDemoData(): Built {
+  rng.rewind();
   const landSpecs = [...SCRIPTED_LANDS, ...generateFillerLands(24)];
   const landById = new Map(landSpecs.map((l) => [l.id, l]));
 
@@ -1014,6 +1030,7 @@ async function seedPhotos(plan: Built["photoPlan"]): Promise<number> {
         buffer: photo.buffer,
         contentType: photo.contentType,
         filename: `${item.landId}-${i + 1}.jpg`,
+        id: stableObjectId(`${item.landId}/${i + 1}`).toHexString(),
       });
       urls.push(photoUrl(item.landId, fileId));
       total++;
@@ -1072,7 +1089,8 @@ export async function seedDemoDatabase(): Promise<SeedDemoResult> {
   const counts: Record<string, number> = {};
   for (const { name, model, docs } of collections) {
     await model.collection.deleteMany({});
-    if (docs.length > 0) await model.collection.insertMany(docs as never);
+    const rows = docs.map((doc, i) => ({ _id: stableObjectId(`${name}/${i}`), ...doc }));
+    if (rows.length > 0) await model.collection.insertMany(rows as never);
     counts[name] = docs.length;
   }
 

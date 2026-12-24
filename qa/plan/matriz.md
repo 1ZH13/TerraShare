@@ -1,0 +1,55 @@
+# Matriz de trazabilidad
+
+Requisito → caso → prueba. Los requisitos son los de [PRD](../../docs/PRD.md) y las
+[historias de usuario](../../docs/historias-usuario/index.html).
+
+- **Cubierto:** una prueba automática comprueba el resultado esperado.
+- **Parcial:** se comprueba solo una parte; se indica cuál falta.
+- **Pendiente:** no hay prueba automática.
+
+Rutas: `api` es `apps/backend-api/src/routes`, `mw` es `apps/backend-api/src/middleware`,
+`e2e` es `apps/web/tests/e2e` y `qa` es `apps/web/tests/qa`.
+
+| Requisito | Caso | Prueba | Estado |
+|---|---|---|---|
+| HU-09, HU-14, HU-17, SOL-01, SOL-03 | ALQ-01 | `qa/alquiler.spec.js` | Cubierto |
+| HU-15, DASH-01 | ALQ-02 | `api/list-order.test.ts` | Parcial: falta comprobar en la web que se ven todas las pendientes |
+| HU-18, RN-02, SOL-04 | ALQ-03 | `api/hardening.test.ts` | Cubierto |
+| HU-18, RN-02, SOL-04 | ALQ-04 | `api/hardening.test.ts` | Cubierto |
+| HU-14 | ALQ-05 | `api/rental-requests-rules.test.ts` | Cubierto |
+| SOL-06 | ALQ-06 | `api/rental-requests-rules.test.ts` | Parcial: la API lo permite, la web no tiene botón (DEF-08) |
+| SOL-02 | ALQ-07 | `api/rental-requests-rules.test.ts` | Cubierto |
+| HU-14 | ALQ-08 | — | Pendiente: hoy falla (DEF-07) |
+| HU-20, HU-21, RN-06 | ALQ-09 | `api/contracts.test.ts` | Parcial: falta completar el contrato y el recorrido en la web |
+| HU-03, CAT-07 | PER-01 | `qa/roles.api.spec.js` | Cubierto |
+| HU-03, HU-35 | PER-02 | `qa/roles.api.spec.js` | Cubierto |
+| AUTH-06, RN-04 | PER-03 | `qa/roles.api.spec.js`, `mw/dev-auth-roles.test.ts` | Cubierto |
+| HU-16, HU-35 | PER-04 | `qa/roles.api.spec.js`, `api/authorization.test.ts` | Cubierto |
+| HU-17, RN-03 | PER-05 | `api/authorization.test.ts` | Cubierto |
+| HU-10, HU-12 | PER-06 | `api/authorization.test.ts` | Cubierto |
+| HU-29, ADMIN-02 | PER-07 | `api/hardening.test.ts` | Parcial: falta el panel en la web |
+| HU-23, PAY-01, PAY-05 | PAG-01 | `api/payments.test.ts` | Parcial: el pago con tarjeta solo se ha probado a mano |
+| HU-24, HU-42 | PAG-02 | `api/payments.test.ts` | Cubierto |
+| HU-42 | PAG-03 | `api/payments-open-intent.test.ts` | Cubierto |
+| HU-43 | PAG-04 | `api/payments.test.ts` | Cubierto |
+| HU-33 | PAG-05 | `api/payments.test.ts` | Cubierto |
+| HU-43 | PAG-06 | `api/payments.test.ts` | Cubierto |
+| HU-28, CHAT-03 | PRI-01 | `api/user-preferences.test.ts` | Cubierto |
+| HU-57 | PRI-02 | `api/privacy-flow.test.ts` | Cubierto |
+| HU-57 | PRI-03 | `api/privacy-flow.test.ts` | Cubierto |
+| HU-08 | PRI-04 | `api/lands-visibility.test.ts` | Cubierto |
+| HU-57 | PRI-05 | — | Pendiente: hoy falla (DEF-06) |
+| HU-02 | PRF-01 | `qa/alquiler.spec.js` | Cubierto |
+| HU-02, HU-60, DASH-05 | PRF-02 | `api/user-preferences.test.ts`, `e2e/preferences.authenticated.spec.js` | Cubierto |
+| HU-40 | LIM-01 | `mw/rate-limit-config.test.ts` | Cubierto |
+
+## Resumen
+
+| Estado | Casos |
+|---|---|
+| Cubierto | 23 |
+| Parcial | 5 |
+| Pendiente | 2 |
+
+El resto de historias de usuario tiene pruebas propias o no, pero aún no se ha
+revisado: esta matriz solo responde por los flujos críticos.

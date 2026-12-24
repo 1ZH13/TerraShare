@@ -4,6 +4,7 @@ import { CreateRentalRequestSchema } from "@terrashare/shared";
 import { Land, RentalRequest } from "@backend/db/schemas";
 import { hasOverlappingRental } from "@backend/lib/rental-overlap";
 import { createAuditEvent } from "@backend/store/audit";
+import { notifyRentalRequest } from "@backend/lib/rental-request-notices";
 import type { ActingUser } from "../context";
 import { canCreateRentalRequest } from "../permissions";
 import { ToolError, type ToolDefinition } from "./define-tool";
@@ -113,6 +114,7 @@ export async function createRentalRequest(
       metadata: { landId: data.landId, operation: "venta", offerAmount: data.offerAmount },
     });
 
+    await notifyRentalRequest("received", { land, tenantId, actorId: tenantId });
     return clean(record);
   }
 
@@ -146,6 +148,7 @@ export async function createRentalRequest(
     metadata: { landId: data.landId, period: record.period },
   });
 
+  await notifyRentalRequest("received", { land, tenantId, actorId: tenantId });
   return clean(record);
 }
 

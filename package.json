@@ -16,7 +16,11 @@
     "test:api": "cd apps/backend-api && bun test",
     "test:mcp": "cd apps/mcp-server && bun test",
     "test:web": "cd apps/web && bun run test:unit",
-    "test:e2e": "cd apps/web && bun run test:e2e"
+    "test:e2e": "cd apps/web && bun run test:e2e",
+    "test:e2e:qa": "cd apps/web && bun run test:e2e:qa",
+    "qa:up": "node qa/entorno.mjs up",
+    "qa:reset": "node qa/entorno.mjs reset",
+    "qa:down": "node qa/entorno.mjs down"
   },
   "devDependencies": {
     "npm-run-all2": "^8.0.4"

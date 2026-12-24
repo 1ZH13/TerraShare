@@ -1,0 +1,86 @@
+# QA de TerraShare
+
+Entorno de pruebas aislado: web, API y MongoDB con datos que se repiten siempre.
+
+## Uso
+
+Requisitos: Docker en marcha, Node y las claves de Clerk en `.env` (ver `.env.example`).
+
+| Comando | Qué hace |
+|---|---|
+| `bun run qa:up` | Construye, siembra y levanta todo. Sirve también para probar cambios de código |
+| `bun run qa:reset` | Vuelve a los datos iniciales sin reconstruir |
+| `bun run qa:down` | Borra contenedores, datos e imágenes de `terrashare-qa`, y nada más |
+| `bun run test:e2e:qa` | Pruebas de Playwright contra este entorno |
+
+| Servicio | Dirección |
+|---|---|
+| Web | http://localhost:8180 |
+| API | http://localhost:3400/api/v1 |
+| MongoDB (Compass) | `mongodb://127.0.0.1:27019/terrashare_qa` |
+
+Usa siempre estos comandos y no `docker compose` a mano: `COMPOSE_PROJECT_NAME` del
+`.env` haría que se mezclara con los contenedores de la aplicación.
+
+## Datos fijos
+
+Los datos cuelgan del `2026-12-01T12:00:00Z` (`SEED_BASE_DATE`), así que ids, fechas y
+fotos no cambian. `qa:reset` imprime una huella de la base: si dos ejecuciones dan
+huellas distintas sin haber tocado los datos de prueba, algo dejó de ser repetible.
+
+Las visitas y contratos «futuros» lo son respecto a esa fecha. Para crear solicitudes
+nuevas usa fechas lejanas, por ejemplo de 2030.
+
+## Actuar como cada persona
+
+Sin Clerk, envía la cabecera `x-dev-user-id`:
+
+| Persona | `x-dev-user-id` |
+|---|---|
+| Visitante | *(sin cabecera)* |
+| Dueño | `demo_main` |
+| Interesado | `demo_bob` |
+| Tercero ajeno | `demo_diego` |
+| Administrador | `demo_admin` |
+| Usuario bloqueado | `demo_user_08` |
+
+El rol, el perfil y el bloqueo salen de la base. Este acceso solo existe fuera de
+producción: con `NODE_ENV=production` la API se niega a arrancar si está activo.
+
+En el navegador se entra con las cuentas de prueba de Clerk. En QA empiezan de cero,
+sin los datos de `demo_main` ni `demo_bob`.
+
+## Límite de peticiones
+
+Aquí está en 100 000 por minuto para no estorbar a las pruebas de carga; en la
+aplicación son 100 por IP y 200 por usuario. Para probar el límite real:
+
+```sh
+QA_RATE_LIMIT_IP_PER_MINUTE=100 bun run qa:reset
+```
+
+## Pagos
+
+El entorno no lleva claves de Stripe. Se puede simular el resultado de un pago con
+`POST /webhooks/stripe` sin firma, que solo se acepta fuera de producción. El pago con
+tarjeta se prueba aparte, con una cuenta de Stripe en modo de prueba.
+
+## Identificadores para pruebas
+
+Los elementos de los flujos críticos llevan `data-testid` con la forma
+`pantalla-elemento-tipo`, en inglés y minúsculas:
+
+- `publish-title-input`, `reserve-submit-button`, `payment-error`.
+- Tipos: `input`, `select`, `button`, `link`, `switch`, `status`, `title`, `error`.
+- En listas, la fila lleva el id del dato, `received-request-<id>`, y dentro los
+  nombres son fijos: `received-request-approve-button`.
+
+No uses clases CSS ni textos como selector cuando exista un `data-testid`.
+`<html data-app-ready>` indica que la página ya atiende clics.
+
+## Documentos
+
+- [Plan de pruebas](plan/plan-de-pruebas.md)
+- [Casos](plan/casos.md)
+- [Matriz de trazabilidad](plan/matriz.md)
+- [Defectos](plan/defectos.md)

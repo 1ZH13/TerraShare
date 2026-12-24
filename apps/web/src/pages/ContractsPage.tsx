@@ -133,7 +133,7 @@ export default function ContractsPage() {
                   </p>
                 </div>
 
-                <Link
+                <Link data-testid={`contract-${contract.id}-link`}
                   to="/dashboard/contracts/$id"
                   params={{ id: contract.id }}
                   style={{ ...PRIMARY_BUTTON_STYLE, marginTop: "1rem", textDecoration: "none" }}

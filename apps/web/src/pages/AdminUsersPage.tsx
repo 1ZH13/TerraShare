@@ -131,7 +131,7 @@ export default function AdminUsersPage() {
                       —
                     </span>
                   ) : (
-                    <button
+                    <button data-testid={`admin-user-${u.id}-status-button`}
                       type="button"
                       className={`adm-act ${active ? "adm-act--danger" : ""}`}
                       onClick={() => handleToggleStatus(u.id, u.status)}
