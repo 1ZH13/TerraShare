@@ -28,14 +28,15 @@ export const UpdateProfileSchema = z
     phone: z.string().optional(),
     province: z.string().optional(),
     marketPreference: z.enum(["busco", "ofrezco"]).optional(),
+    emailNotifications: z.boolean().optional(),
+    showPhone: z.boolean().optional(),
   })
   .refine(
-    (data) =>
-      data.fullName !== undefined ||
-      data.phone !== undefined ||
-      data.province !== undefined ||
-      data.marketPreference !== undefined,
-    { message: "Provide fullName, phone, province and/or marketPreference" },
+    (data) => Object.values(data).some((value) => value !== undefined),
+    {
+      message:
+        "Provide fullName, phone, province, marketPreference, emailNotifications and/or showPhone",
+    },
   );
 
 export type UpdateProfileInput = z.input<typeof UpdateProfileSchema>;

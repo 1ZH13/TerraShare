@@ -17,6 +17,8 @@ export interface AuthContextUser {
     phone?: string;
     province?: string;
     marketPreference?: MarketPreference;
+    emailNotifications?: boolean;
+    showPhone?: boolean;
   };
 }
 

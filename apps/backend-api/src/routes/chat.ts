@@ -7,6 +7,7 @@ import { validateBody } from "../lib/validate";
 import { canReadChat } from "../lib/auth-helpers";
 import { requireAuth } from "../middleware/require-auth";
 import { createAuditEvent } from "../store/audit";
+import { visiblePhone } from "../lib/contact-visibility";
 import { getStore } from "../store/in-memory-db";
 import { Chat, ChatMessage, Land, User } from "../db/schemas";
 import type { AppEnv } from "../types";
@@ -240,7 +241,13 @@ chatRoutes.get("/chats/:chatId/external-contact", requireAuth, async (c) => {
   const store = getStore();
   const ownerInMemory = ownerId ? store.users.get(ownerId) : undefined;
   const ownerInMongo = ownerId ? await User.findOne({ clerkUserId: ownerId }).lean() : null;
-  const phone = ownerInMemory?.profile?.phone ?? ownerInMongo?.profile?.phone ?? null;
+  const phone = visiblePhone(
+    {
+      phone: ownerInMemory?.profile?.phone ?? ownerInMongo?.profile?.phone,
+      showPhone: ownerInMemory?.profile?.showPhone ?? ownerInMongo?.profile?.showPhone,
+    },
+    ownerId === authUser.id,
+  );
   const displayName =
     ownerInMemory?.profile?.fullName ?? ownerInMongo?.profile?.fullName ?? ownerId ?? "Propietario";
 

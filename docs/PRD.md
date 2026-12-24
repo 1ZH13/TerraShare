@@ -138,7 +138,7 @@ Dolores principales:
 |----|-----------|
 | CHAT-01 | El sistema debe permitir chat interno entre propietario y arrendatario |
 | CHAT-02 | El sistema debe asociar chat a una solicitud de alquiler específica |
-| CHAT-03 | El sistema debe mostrar botón de contacto WhatsApp si el usuario tiene configurado teléfono |
+| CHAT-03 | El sistema debe mostrar botón de contacto WhatsApp si el propietario tiene teléfono y ha activado mostrarlo |
 | CHAT-04 | El chat debe estar vinculado a la tierra relacionada |
 
 ### 5.6 Pagos
