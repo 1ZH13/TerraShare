@@ -8,6 +8,7 @@ build
 .env
 .env.*
 !.env.example
+credenciales-locales.md
 *.log
 coverage/
 playwright-report/

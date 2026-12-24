@@ -19,6 +19,9 @@ pnpm-debug.log*
 .env.*
 !.env.example
 
+# Accesos de las cuentas de prueba (los escribe `bun run usuarios:prueba`)
+credenciales-locales.md
+
 # IDE / OS
 .vscode/
 .DS_Store

@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "migrate": "bun scripts/migrate.ts",
     "seed:demo": "bun scripts/seed-demo.ts",
+    "usuarios:prueba": "bun scripts/crear-usuarios-prueba.ts",
     "backup": "bun scripts/backup.ts",
     "test": "bun test"
   },

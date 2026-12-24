@@ -18,7 +18,7 @@ import { expect, test } from "@playwright/test";
 // `||` y no `??`: en CI la variable llega definida pero vacía cuando el secreto
 // no existe, y una cadena vacía no es nullish — con `??` se colaría como correo.
 const TEST_EMAIL =
-  process.env.E2E_CLERK_TEST_EMAIL?.trim() || "vero.buyer+clerk_test@example.com";
+  process.env.E2E_CLERK_TEST_EMAIL?.trim() || "terra.marta+clerk_test@example.com";
 
 test.describe("Publicar terreno (con sesión)", () => {
   // Sin token no se puede entrar: se salta en vez de fallar, para que la suite

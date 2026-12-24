@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { DEMO_ACCOUNTS, demoAccountId } from "./demo-accounts";
 import { buildDemoData } from "./seed-demo";
 
 /**
@@ -201,7 +202,7 @@ describe("seed de demostración — cobertura de estados", () => {
 });
 
 describe("seed de demostración — la cuenta principal juega los dos papeles", () => {
-  const MAIN = process.env.SEED_MAIN_CLERK_ID || "user_3G7OsFKNNfMXJ85lEbqEwqZJvQi";
+  const MAIN = demoAccountId(DEMO_ACCOUNTS.main);
 
   it("es dueña de varios terrenos publicados", () => {
     const own = data.lands.filter((l) => l.ownerId === MAIN);

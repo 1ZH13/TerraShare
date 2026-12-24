@@ -63,7 +63,7 @@ Frontend en `http://localhost:80` (o `WEB_PORT`) y API en `http://localhost:3000
 
 ## 🔐 Acceso admin
 
-El panel `/dashboard/admin` está protegido por rol. Un usuario es admin cuando su email es `terradmin@gmail.com` **o** su `publicMetadata.role` en Clerk es `"admin"`. Con `NODE_ENV=production` (el caso de Docker), `/admin/*` exige además **2FA** (`REQUIRE_ADMIN_MFA`), configurable desde la propia página de Seguridad del panel.
+El panel `/dashboard/admin` está protegido por rol. Un usuario es admin cuando su `publicMetadata.role` en Clerk es `"admin"`. Con `NODE_ENV=production` (el caso de Docker), `/admin/*` exige además **2FA** (`REQUIRE_ADMIN_MFA`), configurable desde la propia página de Seguridad del panel.
 
 > Cómo conceder el rol, cómo llega al backend y el detalle de la 2FA: ver la sección ampliada más abajo.
 
@@ -95,7 +95,7 @@ El panel `/dashboard/admin` está protegido por rol. Un usuario es admin cuando 
 
 ### Conceder rol admin real
 
-1. **Cuenta semilla:** inicia sesión con `terradmin@gmail.com` (coincide con `ADMIN_SEED_EMAIL` del backend).
+1. **Cuenta de prueba:** `bun run usuarios:prueba` en `apps/backend-api` crea en Clerk un admin y tres usuarios (solo en desarrollo).
 2. **Cualquier cuenta:** en el [Dashboard de Clerk](https://dashboard.clerk.com) → Users → (usuario) → **Metadata → Public**, agrega `{ "role": "admin" }` y guarda. Al re-loguear, tendrá acceso al panel.
 
 > Los usuarios `role:"admin"` creados por `apps/backend-api/src/db/seed.ts` (emails `@terrashare.test`) son datos de relleno; **no permiten iniciar sesión** porque no existen como identidades en Clerk.
