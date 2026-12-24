@@ -32,7 +32,7 @@ async function createCompletedContract(
     body: {
       landId,
       operation: "alquiler",
-      period: { startDate: "2026-08-01", endDate: "2026-12-31" },
+      period: { startDate: "2099-08-01", endDate: "2099-12-31" },
       intendedUse: "agricultura",
       notes: "Test review",
     },
@@ -143,7 +143,7 @@ describe("reviews routes", () => {
         body: {
           landId,
           operation: "alquiler",
-          period: { startDate: "2026-08-01", endDate: "2026-12-31" },
+          period: { startDate: "2099-08-01", endDate: "2099-12-31" },
           intendedUse: "ganaderia",
         },
       });
