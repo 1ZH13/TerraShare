@@ -18,7 +18,7 @@ Hallados el 24 de diciembre de 2026 al preparar el entorno de QA y las pruebas d
 | DEF-12 | Un error de analíticas no lleva identificador de petición | Baja | Corregido |
 | DEF-13 | Terrenos y favoritos ignoran el límite de peticiones configurado | Baja | Corregido |
 | DEF-14 | El administrador no puede bloquear a nadie desde el panel | Alta | Corregido |
-| DEF-15 | Con 6 o más pendientes, la solicitud desaparece al responderla | Baja | Abierto |
+| DEF-15 | Con 6 o más pendientes, la solicitud desaparece al responderla | Baja | Corregido |
 
 ## DEF-01. Solicitudes nuevas fuera de la vista
 
@@ -135,5 +135,6 @@ También ocurría en la disponibilidad del terreno. **Prueba:** `calendar-day.te
 
 1. Como dueño con 7 solicitudes pendientes, aprobar una desde el inicio.
 
-**Esperado:** la tarjeta muestra «Aprobada». **Pasa:** desaparece, porque el inicio solo enseña
-las pendientes cuando son 6 o más. La respuesta sí se guarda.
+**Esperado:** la tarjeta muestra «Aprobada». **Pasaba:** desaparecía, porque el inicio solo
+enseñaba las pendientes cuando eran 6 o más. Al interesado le ocurría igual al cancelar.
+**Prueba:** `visible-requests.test.ts` y ALQ-02.

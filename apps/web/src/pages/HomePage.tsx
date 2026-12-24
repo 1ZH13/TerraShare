@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { formatCalendarDay } from "../lib/calendar-day";
+import { visibleRequests } from "../lib/visible-requests";
 import { shortId } from "../lib/short-id";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useUser } from "@clerk/clerk-react";
@@ -122,19 +123,18 @@ function BuscoHome({ name }: { name: string }) {
     };
   }, [user]);
 
-  // Las que se pueden cancelar van primero y todas: solo se cancelan desde aquí.
-  const open = requests.filter((r) => CANCELLABLE.has(r.status));
-  const shown = [...open, ...requests.filter((r) => !CANCELLABLE.has(r.status))].slice(
-    0,
-    Math.max(6, open.length),
-  );
+  const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
+  const shown = visibleRequests(requests, (r) => CANCELLABLE.has(r.status), handled);
 
   const cancelRequest = async (id: string) => {
     setCancelling(true);
     setCancelError("");
     try {
       const updated = await updateRentalRequestStatus(id, "cancelled");
-      if (updated) setRequests((prev) => prev.map((r) => (r.id === id ? updated : r)));
+      if (updated) {
+        setHandled((prev) => new Set(prev).add(id));
+        setRequests((prev) => prev.map((r) => (r.id === id ? updated : r)));
+      }
       setConfirming(null);
     } catch (err) {
       setCancelError(err instanceof Error ? err.message : "No pudimos cancelar la solicitud.");
@@ -382,6 +382,7 @@ function OfrezcoHome() {
   const [received, setReceived] = useState<RentalRequestDto[]>([]);
   const [receivedState, setReceivedState] = useState<LoadState>("loading");
   const [answering, setAnswering] = useState<string | null>(null);
+  const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
   // `tenantId` es un id de Clerk; se resuelve a nombre con el perfil público para
   // que el dueño vea QUIÉN solicita, no un id opaco.
   const [tenantNames, setTenantNames] = useState<Record<string, string>>({});
@@ -445,11 +446,7 @@ function OfrezcoHome() {
   const activeCount = landsState === "ready" ? String(lands.length) : "—";
   /** «Nuevas» son las que esperan respuesta del dueño. */
   const pending = received.filter((r) => r.status === "pending_owner");
-  // Las pendientes van primero y todas: este es el único sitio donde se responden.
-  const shown = [...pending, ...received.filter((r) => r.status !== "pending_owner")].slice(
-    0,
-    Math.max(6, pending.length),
-  );
+  const shown = visibleRequests(received, (r) => r.status === "pending_owner", handled);
   const pendingCount = receivedState === "ready" ? String(pending.length) : "—";
   const titleOf = (landId: string) => lands.find((l) => l.id === landId)?.title ?? "Tu terreno";
 
@@ -458,7 +455,10 @@ function OfrezcoHome() {
     setAnswering(id);
     try {
       const updated = await updateRentalRequestStatus(id, status);
-      if (updated) setReceived((prev) => prev.map((r) => (r.id === id ? updated : r)));
+      if (updated) {
+        setHandled((prev) => new Set(prev).add(id));
+        setReceived((prev) => prev.map((r) => (r.id === id ? updated : r)));
+      }
     } catch {
       // Si falla, se recarga para no dejar la tarjeta mintiendo sobre su estado.
       listRentalRequests("owner").then(setReceived).catch(() => {});

@@ -76,6 +76,7 @@ class AlquilerTest extends Recorrido {
             marta.should(veQue(LaWeb.estadoDeLaRecibida(solicitud), equalTo("Pendiente")));
         }
         marta.attemptsTo(Responder.aprobando(solicitudes.getFirst()));
+        marta.should(veQue(LaWeb.estadoDeLaRecibida(solicitudes.getFirst()), equalTo("Aprobada")));
         marta.should(veQue(LaApi.estadoGuardadoDe(solicitudes.getFirst()), equalTo("approved")));
     }
 
