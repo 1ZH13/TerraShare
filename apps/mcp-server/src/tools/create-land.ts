@@ -1,7 +1,7 @@
 import type { ZodRawShape } from "zod";
 import { CreateLandSchema } from "@terrashare/shared";
 
-import { Land } from "@backend/db/schemas";
+import { Land, type LandOperation, type LandUse } from "@backend/db/schemas";
 import { createAuditEvent } from "@backend/store/audit";
 import type { ActingUser } from "../context";
 import type { ToolDefinition } from "./define-tool";
@@ -29,13 +29,13 @@ export interface CreatedLand {
   title: string;
   description?: string;
   area: number;
-  allowedUses: string[];
+  allowedUses: LandUse[];
   photos: string[];
   location: Record<string, unknown>;
   availability: Record<string, unknown>;
-  priceRule: { currency: string; pricePerMonth: number };
+  priceRule: { currency: "USD" | "PAB"; pricePerMonth: number };
   status: "draft";
-  operation: string;
+  operation: LandOperation;
   salePrice?: number;
   water?: string;
   access?: string;
