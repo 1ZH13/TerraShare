@@ -17,6 +17,8 @@ Hallados el 24 de diciembre de 2026 al preparar el entorno de QA y las pruebas d
 | DEF-11 | Se pueden pedir visitas para días pasados | Baja | Corregido |
 | DEF-12 | Un error de analíticas no lleva identificador de petición | Baja | Corregido |
 | DEF-13 | Terrenos y favoritos ignoran el límite de peticiones configurado | Baja | Corregido |
+| DEF-14 | El administrador no puede bloquear a nadie desde el panel | Alta | Corregido |
+| DEF-15 | Con 6 o más pendientes, la solicitud desaparece al responderla | Baja | Abierto |
 
 ## DEF-01. Solicitudes nuevas fuera de la vista
 
@@ -120,3 +122,18 @@ También ocurría en la disponibilidad del terreno. **Prueba:** `calendar-day.te
 2. Pedir `GET /lands/me` y mirar la cabecera `X-RateLimit-Limit`.
 
 **Esperado:** el valor configurado. **Pasaba:** siempre 200. **Prueba:** `rate-limit-config.test.ts`.
+
+## DEF-14. Bloqueo desde el panel
+
+1. Entrar como administrador en «Usuarios».
+2. Pulsar «Bloquear» en una cuenta.
+
+**Esperado:** la cuenta queda bloqueada. **Pasaba:** la API no enviaba el `id`, la web pedía
+`/admin/users/undefined/status` y fallaba con 404. **Prueba:** `admin-users.test.ts` y PER-07.
+
+## DEF-15. Solicitud respondida que desaparece
+
+1. Como dueño con 7 solicitudes pendientes, aprobar una desde el inicio.
+
+**Esperado:** la tarjeta muestra «Aprobada». **Pasa:** desaparece, porque el inicio solo enseña
+las pendientes cuando son 6 o más. La respuesta sí se guarda.

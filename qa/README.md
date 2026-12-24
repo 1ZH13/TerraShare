@@ -14,6 +14,7 @@ Requisitos: Docker en marcha, Node y las claves de Clerk en `.env` (ver `.env.ex
 | `bun run test:e2e:qa` | Pruebas de Playwright contra este entorno |
 | `bun run qa:postman` | Colección de Postman con Newman |
 | `bun run qa:karate` | Flujos de alquiler y permisos por API con Karate |
+| `bun run qa:selenium` | Recorridos en Edge con Selenium, Serenity BDD y Screenplay |
 
 | Servicio | Dirección |
 |---|---|
@@ -90,6 +91,27 @@ Necesita Java 21 y `JAVA_HOME`; Maven se descarga solo la primera vez. El inform
   ejecutan en paralelo y se pueden repetir sin reiniciar.
 
 Para lanzar contra otra dirección: `bun run qa:karate -Dapi.url=http://localhost:3400/api/v1`.
+
+## Selenium y Screenplay
+
+Necesita Java 21, Edge y las cuentas de prueba de Clerk (`bun run usuarios:prueba`). El
+informe queda en `qa/selenium/target/site/serenity/index.html`, con capturas si algo falla.
+
+| Carpeta | Contenido |
+|---|---|
+| `actores` | Quién participa: Marta (dueña), Bob (interesado), Alice y Vero (administradora) |
+| `habilidades` | Tener una cuenta y usar la API con su sesión |
+| `tareas` | Lo que hacen: publicar, solicitar, responder, firmar |
+| `preguntas` | Lo que ven en la web o quedó guardado en la API |
+| `pantallas` | Dónde está cada elemento, por `data-testid` |
+| `objetivos` | Los recorridos |
+
+Las sesiones se abren con un pase de un solo uso de Clerk, sin escribir contraseñas; solo
+funciona con una clave de desarrollo. En QA, la única administradora es la cuenta
+`SEED_ADMIN_CLERK_ID` del `.env`.
+
+Un solo recorrido: `bun run qa:selenium -Dit.test=AccesoTest#panelReservado`. Para ver el
+navegador, quita `headless=new` de `serenity.conf`.
 
 ## Identificadores para pruebas
 

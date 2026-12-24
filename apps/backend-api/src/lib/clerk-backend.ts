@@ -39,7 +39,7 @@ function getClient(): ClerkClient | undefined {
     return testClient;
   }
   if (env.clerkSimulated) {
-    client ??= createSimulatedClerk();
+    client ??= createSimulatedClerk(env.clerkSimulatedAdminId);
     return client;
   }
   if (!env.clerkBackendConfigured || !env.clerkSecretKey) {
