@@ -49,13 +49,31 @@ docs/            Documentación del proyecto
 
 ## 🚀 Puesta en marcha (local)
 
-Levanta todo el ecosistema (frontend, backend y MongoDB) con Docker:
+Con Docker en marcha, copia `.env.example` a `.env` en la raíz y completa las claves de Clerk y Stripe. Si tu cuenta de administrador no tiene 2FA, añade `REQUIRE_ADMIN_MFA=false`. Después levanta la web, la API y MongoDB:
 
 ```bash
 docker compose up --build
 ```
 
-Frontend en `http://localhost:80` (o `WEB_PORT`) y API en `http://localhost:3000` (o `API_PORT`). Configura tu `.env` en la raíz partiendo de `.env.example`.
+Web en `http://localhost` (`WEB_PORT`) y API en `http://localhost:3000` (`API_PORT`). Si cambias los puertos, ajusta también `VITE_API_BASE_URL` y `CORS_ALLOWED_ORIGINS`.
+
+### Datos de ejemplo
+
+La base empieza vacía. Con las dependencias (`bun run install:all`) y `apps/backend-api/.env` listos, crea las cuentas de prueba en Clerk:
+
+```bash
+cd apps/backend-api
+bun run usuarios:prueba
+```
+
+Desde la raíz, arranca con los ids de esas cuentas y carga los datos. El segundo comando borra los datos que haya en la base de Docker:
+
+```bash
+docker compose --env-file .env --env-file apps/backend-api/.env.local up --build -d
+docker compose exec backend-api bun run seed:demo --force
+```
+
+Los correos y contraseñas quedan en `credenciales-locales.md`, que git ignora.
 
 > Detalle de comandos, variables y flujo de trabajo en [docs/SETUP_AND_COMMANDS.md](docs/SETUP_AND_COMMANDS.md).
 

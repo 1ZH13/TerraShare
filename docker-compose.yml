@@ -23,6 +23,11 @@ services:
       - WHATSAPP_CONTACT_ENABLED=${WHATSAPP_CONTACT_ENABLED:-false}
       - BACKUP_ENCRYPTION_KEY=${BACKUP_ENCRYPTION_KEY:-}
       - BACKUP_DIR=/data/backups
+      # Ids de las cuentas de prueba para `seed:demo`; vacíos, usa ids ficticios.
+      - SEED_ADMIN_CLERK_ID=${SEED_ADMIN_CLERK_ID:-}
+      - SEED_MAIN_CLERK_ID=${SEED_MAIN_CLERK_ID:-}
+      - SEED_ALICE_CLERK_ID=${SEED_ALICE_CLERK_ID:-}
+      - SEED_BOB_CLERK_ID=${SEED_BOB_CLERK_ID:-}
     volumes:
       # Fuera del contenedor, o cada despliegue borraría los respaldos.
       - backup_data:/data/backups
