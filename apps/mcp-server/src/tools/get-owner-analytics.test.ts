@@ -38,7 +38,8 @@ describe("get_owner_analytics tool (HU-89)", () => {
     expect((res as { totalLands: number }).totalLands).toBe(2);
     expect((res as { totalRequests: number }).totalRequests).toBe(4);
     expect((res as { pendingOwner: number }).pendingOwner).toBe(1);
-    expect((res as { approved: number }).approved).toBe(1);
+    // Una solicitud ya pagada también fue aprobada, como en el panel.
+    expect((res as { approved: number }).approved).toBe(2);
     expect((res as { totalRevenue: number }).totalRevenue).toBe(800);
   });
 
@@ -51,7 +52,8 @@ describe("get_owner_analytics tool (HU-89)", () => {
 
   it("requestApprovalRate calcula correctamente", async () => {
     const res = await getOwnerAnalytics({}, ownerUser);
-    expect((res as { requestApprovalRate: number }).requestApprovalRate).toBe(0.5);
+    // Porcentaje sobre todas las solicitudes: 2 de 4.
+    expect((res as { requestApprovalRate: number }).requestApprovalRate).toBe(50);
   });
 
   it("admin puede ver analytics de otro usuario", async () => {

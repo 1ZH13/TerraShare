@@ -2,18 +2,9 @@ import { z } from "zod";
 
 import { RentalRequest, Land, AuditEvent } from "@backend/db/schemas";
 import { hasOverlappingRental } from "@backend/lib/rental-overlap";
+import { canTransition } from "@backend/lib/rental-transitions";
 import { ToolError, type ToolDefinition } from "./define-tool";
 import { canTransitionRentalRequest } from "../permissions";
-
-const allowedTransitions: Record<string, string[]> = {
-  draft: ["pending_owner", "cancelled"],
-  pending_owner: ["approved", "rejected", "cancelled"],
-  approved: ["pending_payment", "cancelled"],
-  rejected: [],
-  cancelled: [],
-  pending_payment: ["paid", "cancelled"],
-  paid: [],
-};
 
 const nextStatusEnum = z.enum([
   "approved",
@@ -41,8 +32,7 @@ export async function updateRentalRequestStatus(
   const request = await RentalRequest.findOne({ id: input.requestId }).lean();
   if (!request) throw new ToolError("Solicitud no encontrada");
 
-  const allowed = allowedTransitions[request.status] ?? [];
-  if (!allowed.includes(input.nextStatus)) {
+  if (!canTransition(request.status, input.nextStatus)) {
     throw new ToolError(
       `Transición no permitida: de "${request.status}" a "${input.nextStatus}"`,
     );
