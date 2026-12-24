@@ -1,7 +1,6 @@
-import { z } from "zod";
-
 import { Chat } from "@backend/db/schemas";
 import { isAdmin } from "@backend/lib/auth-helpers";
+import { findPage, paginationInput, type PagedResult, type PageRequest } from "../lib/pagination";
 import { ToolError, type ToolDefinition } from "./define-tool";
 
 /**
@@ -9,12 +8,12 @@ import { ToolError, type ToolDefinition } from "./define-tool";
  * es participante. Los administradores ven todos los chats.
  */
 
-export const listChatsInput = {};
+export const listChatsInput = paginationInput;
 
-export async function listChats(rawInput: {
+export async function listChats(rawInput: PageRequest & {
   actingUserId: string | null;
   actingUserRole?: string;
-}): Promise<{ items: Record<string, unknown>[]; total: number }> {
+}): Promise<PagedResult> {
   if (!rawInput.actingUserId) {
     throw new ToolError("Se requiere un usuario autenticado");
   }
@@ -29,13 +28,7 @@ export async function listChats(rawInput: {
     query["participants.userId"] = rawInput.actingUserId;
   }
 
-  const docs = await Chat.find(query).sort({ createdAt: -1 }).lean();
-  const items = (docs as unknown as Record<string, unknown>[]).map((d) => {
-    const { _id, __v, ...rest } = d;
-    return rest;
-  });
-
-  return { items, total: items.length };
+  return findPage(Chat, query, rawInput);
 }
 
 /**
@@ -48,9 +41,11 @@ export const listChatsTool: ToolDefinition<typeof listChatsInput> = {
     "Devuelve los chats donde el usuario es participante. Los administradores ven todos los chats.",
   inputSchema: listChatsInput,
   requires: "user",
-  handler: (_args, ctx) =>
+  handler: (args, ctx) =>
     listChats({
       actingUserId: ctx.actingUser?.id ?? null,
       actingUserRole: ctx.actingUser?.role,
+      page: args.page as number | undefined,
+      pageSize: args.pageSize as number | undefined,
     }),
 };

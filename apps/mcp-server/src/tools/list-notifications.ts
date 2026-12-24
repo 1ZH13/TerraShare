@@ -1,37 +1,31 @@
 import { z } from "zod";
 
 import { Notification } from "@backend/db/schemas";
+import { findPage, paginationInput, type PagedResult, type PageRequest } from "../lib/pagination";
 import { ToolError, type ToolDefinition } from "./define-tool";
 
 /**
  * Tool HU-90: Listar notificaciones. Devuelve las notificaciones
  * del usuario autenticado, con opción de filtrar solo no leídas.
- *
- * NOTA: Esta tool consulta MongoDB directamente. El endpoint REST equivalente
- * (GET /notifications) usa un store in-memory. Hasta que REST migre a Mongo,
- * las notificaciones creadas vía REST no aparecerán aquí y viceversa.
+ * Es la misma colección que lee `GET /notifications`.
  */
 
 export const listNotificationsInput = {
   unreadOnly: z.boolean().optional().describe("Mostrar solo notificaciones no leídas"),
+  ...paginationInput,
 };
 
 export type ListNotificationsInput = z.infer<z.ZodObject<typeof listNotificationsInput>>;
-
-export interface ListNotificationsResult {
-  items: Record<string, unknown>[];
-  total: number;
-}
 
 /**
  * Función pura de búsqueda (testeable de forma aislada). Devuelve las
  * notificaciones del usuario, con filtro opcional de no leídas.
  */
-export async function listNotifications(rawInput: {
+export async function listNotifications(rawInput: PageRequest & {
   actingUserId: string | null;
   actingUserRole?: string;
   unreadOnly?: boolean;
-}): Promise<ListNotificationsResult> {
+}): Promise<PagedResult> {
   if (!rawInput.actingUserId) {
     throw new ToolError("Se requiere un usuario autenticado");
   }
@@ -48,14 +42,7 @@ export async function listNotifications(rawInput: {
     query.read = false;
   }
 
-  const docs = await Notification.find(query).sort({ createdAt: -1 }).lean();
-
-  const items = (docs as unknown as Record<string, unknown>[]).map((d) => {
-    const { _id, __v, ...rest } = d;
-    return rest;
-  });
-
-  return { items, total: items.length };
+  return findPage(Notification, query, rawInput);
 }
 
 /**
@@ -73,5 +60,7 @@ export const listNotificationsTool: ToolDefinition<typeof listNotificationsInput
       actingUserId: ctx.actingUser?.id ?? null,
       actingUserRole: ctx.actingUser?.role,
       unreadOnly: args.unreadOnly as boolean | undefined,
+      page: args.page as number | undefined,
+      pageSize: args.pageSize as number | undefined,
     }),
 };
