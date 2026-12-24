@@ -6,9 +6,9 @@ y las [historias de usuario](../../docs/historias-usuario/index.html). Los resul
 
 | Estado | Filas | Significado |
 |---|---|---|
-| Cubierto | 109 | Una prueba automática comprueba el resultado esperado |
-| Parcial | 15 | Se comprueba una parte; se indica cuál falta |
-| Sin prueba | 6 | Existe en la aplicación, sin prueba automática |
+| Cubierto | 111 | Una prueba automática comprueba el resultado esperado |
+| Parcial | 18 | Se comprueba una parte; se indica cuál falta |
+| Sin prueba | 1 | Existe en la aplicación, sin prueba automática |
 | No implementado | 1 | La aplicación no lo tiene |
 | Fuera de alcance | 1 | No aplica a este proyecto |
 
@@ -86,7 +86,7 @@ Se han enlazado a las pruebas que ya existían; no tienen un caso escrito aparte
 | CAT-08, HU-59 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts), [lib/text-search](../../apps/backend-api/src/lib/text-search.test.ts) | Cubierto | Pasa |
 | HU-07 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts) | Cubierto | Pasa |
 | HU-93 | [api/favorites](../../apps/backend-api/src/routes/favorites.test.ts), Postman 04 | Cubierto | Pasa |
-| HU-98 | — | Sin prueba | — |
+| HU-98 | [qa/catalogo](../../apps/web/tests/qa/catalogo.spec.js) | Cubierto | Pasa |
 | HU-99 | [api/saved-searches](../../apps/backend-api/src/routes/saved-searches.test.ts), [lib/match-saved-searches](../../apps/backend-api/src/lib/match-saved-searches.test.ts), Postman 04 | Cubierto | Pasa |
 
 ### Publicación
@@ -108,9 +108,9 @@ Se han enlazado a las pruebas que ya existían; no tienen un caso escrito aparte
 | Requisito | Prueba | Estado | Resultado |
 |---|---|---|---|
 | RN-05 | [api/rental-requests-extra](../../apps/backend-api/src/routes/rental-requests-extra.test.ts), [api/rental-requests-cancel](../../apps/backend-api/src/routes/rental-requests-cancel.test.ts), [api/hardening](../../apps/backend-api/src/routes/hardening.test.ts) | Cubierto | Pasa |
-| SOL-05 | — | Sin prueba | — |
+| SOL-05 | [api/rental-request-history](../../apps/backend-api/src/routes/rental-request-history.test.ts), [mcp/create-payment-session](../../apps/mcp-server/src/tools/create-payment-session.test.ts) | Cubierto | Pasa |
 | CHAT-01, HU-26, HU-27 | [api/chat](../../apps/backend-api/src/routes/chat.test.ts), Postman 09 | Cubierto | Pasa |
-| CHAT-02 | — | Sin prueba: solo se prueba el chat del terreno | — |
+| CHAT-02 | [api/chat-request](../../apps/backend-api/src/routes/chat-request.test.ts) | Parcial: la API lo cumple, pero la web solo abre el chat del terreno | Pasa |
 | CHAT-04 | [api/chat](../../apps/backend-api/src/routes/chat.test.ts), Postman 09 | Cubierto | Pasa |
 | DASH-03 | [api/chat](../../apps/backend-api/src/routes/chat.test.ts), [api/list-order](../../apps/backend-api/src/routes/list-order.test.ts) | Cubierto | Pasa |
 | HU-19 | [api/contracts](../../apps/backend-api/src/routes/contracts.test.ts), Postman 07 | Cubierto | Pasa |
@@ -150,7 +150,7 @@ Se han enlazado a las pruebas que ya existían; no tienen un caso escrito aparte
 | HU-44 | [mw/logger](../../apps/backend-api/src/middleware/logger.test.ts) | Cubierto | Pasa |
 | HU-45 | [mw/metrics](../../apps/backend-api/src/middleware/metrics.test.ts) | Parcial: sin tablero | Pasa |
 | HU-46 | — | No implementado: hay identificador de traza, pero no trazas distribuidas | — |
-| HU-47 | — | Sin prueba | — |
+| HU-47 | [lib/alerts](../../apps/backend-api/src/lib/alerts.test.ts) | Parcial: las reglas detectan el problema, pero nadie las consulta ni avisa (DEF-22) | Pasa |
 | HU-48 | [api/health](../../apps/backend-api/src/routes/health.test.ts), Postman 01 | Cubierto | Pasa |
 | HU-49 | [mw/error-handler](../../apps/backend-api/src/middleware/error-handler.test.ts), [api/hardening](../../apps/backend-api/src/routes/hardening.test.ts) | Cubierto | Pasa |
 | HU-50 | [lib/circuit-breaker](../../apps/backend-api/src/lib/circuit-breaker.test.ts) | Cubierto | Pasa |
@@ -161,7 +161,7 @@ Se han enlazado a las pruebas que ya existían; no tienen un caso escrito aparte
 | HU-55 | [lib/migrator](../../apps/backend-api/src/lib/migrator.test.ts), [api/admin-migrations](../../apps/backend-api/src/routes/admin-migrations.test.ts) | Cubierto | Pasa |
 | HU-56 | [lib/backup](../../apps/backend-api/src/lib/backup.test.ts), [api/backups](../../apps/backend-api/src/routes/backups.test.ts) | Cubierto | Pasa |
 | HU-61 | [e2e/a11y.smoke](../../apps/web/tests/e2e/a11y.smoke.spec.js) | Parcial: inicio, acceso y detalle del terreno | Pasa |
-| HU-62 | — | Sin prueba; falta la especificación OpenAPI | — |
+| HU-62 | [web/i18n](../../apps/web/src/i18n/i18n.test.ts) | Parcial: solo «Privacidad» está traducida, sin forma de cambiar de idioma (DEF-23); falta la especificación OpenAPI | Pasa |
 
 ### Servidor MCP
 

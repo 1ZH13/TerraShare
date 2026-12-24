@@ -24,6 +24,8 @@ La prueba de cada caso y su estado están en la [matriz](matriz.md).
 |---|---|---|---|
 | FIL-01 | Media | Filtrar por área mínima, máxima o ambas | Solo salen terrenos dentro del rango, con los extremos incluidos |
 | FIL-02 | Baja | Poner un mínimo mayor que el máximo o un valor negativo | La web lo explica y no busca; la API responde 400 |
+| COM-01 | Media | Sin iniciar sesión, comparar tres terrenos desde sus fichas, quitar uno y recargar | Se ven lado a lado, la lista se conserva y la ficha cabe en un móvil |
+| COM-02 | Baja | Añadir un cuarto terreno a la comparación desde el catálogo | Avisa del máximo y no lo añade |
 
 ## Sesión
 
