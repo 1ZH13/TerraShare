@@ -1,0 +1,18 @@
+/* Shell autenticado editorial (Grupo 2). Navbar + contenido. */
+
+.app-shell {
+  width: min(1120px, 94vw);
+  margin: 0 auto;
+  padding: 1rem 0 3rem;
+}
+
+.app-main {
+  margin-top: 1.25rem;
+}
+
+/* El «volver» iba pegado al primer bloque de la pantalla y se leía como parte
+   de él. La separación la pone el layout, no el componente: `BackLink` también
+   se usa dentro de cabeceras donde ese aire sobra. */
+.app-main > .ts-back {
+  margin-bottom: 14px;
+}

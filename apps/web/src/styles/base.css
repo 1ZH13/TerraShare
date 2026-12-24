@@ -1,0 +1,158 @@
+/* TerraShare — tema base editorial.
+   Aplica fondo crema + tipografía a toda la app. NO reescribe las páginas
+   legacy: styles.css sigue vigente y muchas reglas legacy fijan sus propias
+   fuentes/fondos, por lo que conviven durante la transición. */
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background: var(--ts-bg);
+  color: var(--ts-text);
+  font-family: var(--ts-font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Accesibilidad ──────────────────────────────────────────────────
+   Foco visible por teclado en todos los controles. Se muestra solo cuando el
+   foco llega por teclado (:focus-visible), no al hacer click con el ratón. */
+:focus-visible {
+  outline: 2px solid var(--ts-green);
+  outline-offset: 2px;
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Enlace "saltar al contenido": oculto hasta recibir foco por teclado. */
+.ts-skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 1000;
+  background: var(--ts-green);
+  color: var(--ts-on-green);
+  padding: 10px 16px;
+  border-radius: var(--ts-radius);
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+.ts-skip-link:focus {
+  top: 12px;
+}
+
+/* Contenido solo para lectores de pantalla. */
+.ts-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Títulos en serif con tracking negativo (fuera de las páginas legacy, que
+   fijan sus propios estilos). */
+.ts-title,
+.ts-display {
+  font-family: var(--ts-font-serif);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--ts-text);
+  margin: 0;
+}
+
+.ts-display {
+  font-size: clamp(2.5rem, 6vw, 4.6rem);
+  font-weight: 400;
+}
+
+h1.ts-title {
+  font-size: clamp(2.5rem, 5vw, 3.25rem);
+}
+
+h2.ts-title {
+  font-size: clamp(1.6rem, 3.4vw, 2.6rem);
+}
+
+h3.ts-title {
+  font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+}
+
+.ts-mono {
+  font-family: var(--ts-font-mono);
+}
+
+/* Entrada suave reutilizable. */
+@keyframes ts-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ts-fade-up {
+  animation: ts-fade-up 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-fade-up {
+    animation: none;
+  }
+}
+
+/* ── Toggle de tema claro/oscuro ────────────────────────────────────
+   Botón solo-ícono que hereda el color del contexto (currentColor), por lo que
+   funciona igual en la navbar clara, el landing y el sidebar admin oscuro. */
+.ts-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--ts-radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.ts-theme-toggle:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* En el nav del landing, alineado con los enlaces. */
+.lp-nav__theme {
+  color: var(--ts-text);
+}
+
+/* En el footer del sidebar admin (siempre oscuro): ícono crema. */
+.adm-side__theme {
+  color: var(--ts-on-ink);
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--ts-radius);
+  margin-bottom: 4px;
+}
+.adm-side__theme:hover {
+  background: rgba(244, 239, 228, 0.07);
+}

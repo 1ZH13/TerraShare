@@ -1,0 +1,372 @@
+/* TerraShare — Catálogo (paridad con el prototipo · pantalla 04).
+   Barra de filtros + lista de tarjetas horizontales + mapa sticky. Prefijo `cat-`. */
+
+.cat { font-family: var(--ts-font-sans); color: var(--ts-text); }
+
+/* ── barra de filtros ────────────────────────────────────────────────────── */
+.cat-filters {
+  /* Altura común de todos los controles de la barra. El buscador medía 50px y
+     los filtros 46px —lo alto lo fijaba el `line-height` del `input`, no el
+     diseño—, así que la fila se veía descuadrada. Con una altura declarada
+     dejan de depender de su contenido y quedan a ras. */
+  --cat-ctl-h: 48px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 16px 18px;
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-lg);
+  background: var(--ts-surface-alt);
+  flex-wrap: wrap;
+}
+/* El buscador llevaba `flex: 1`, así que se comía todo el espacio sobrante y
+   quedaba enorme al lado de los filtros. Ahora NO crece: se queda en su ancho
+   y el sobrante se lo reparten los filtros, que es donde hacía falta. */
+.cat-search {
+  flex: 0 1 260px;
+  min-width: 180px;
+  height: var(--cat-ctl-h);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--ts-bg);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius);
+  padding: 0 14px;
+}
+.cat-search input { font-size: 14px; }
+
+/* El foco se pinta en la CAJA, no en el `input`.
+   `styles.css` (hoja heredada) tiene un `input:focus` global con un anillo de
+   4px, y `base.css` un `:focus-visible` con contorno. Como este `input` no
+   tiene borde y solo ocupa el hueco interior, ambos dibujaban un recuadro
+   suelto por dentro del buscador, más pequeño que el campo y descentrado por
+   el icono de la lupa. Se anulan en el hijo y el realce pasa al contenedor,
+   que es lo que la persona percibe como «el buscador». */
+.cat-search:focus-within {
+  border-color: var(--ts-green);
+  box-shadow: var(--ts-ring);
+}
+.cat-search input:focus,
+.cat-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Los cuatro filtros se reparten el espacio que suelta el buscador, así que la
+   fila queda a ras y todos con el mismo peso visual. `__value` crece para que
+   la flecha se quede pegada al borde derecho en vez de al texto. */
+.cat-filters .ds-dd { flex: 1 1 auto; }
+.cat-filters .ds-dd__btn { height: var(--cat-ctl-h); padding: 0 16px; }
+.cat-filters .ds-dd__value { flex: 1; text-align: left; }
+/* Los dos botones de acción se agrupan a la derecha: al envolverse bajan
+   juntos y alineados, en vez de dejar uno suelto en la línea de abajo. */
+.cat-filters__actions {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.cat-search__icon { color: var(--ts-sage-3); display: inline-flex; flex: 0 0 auto; }
+.cat-search input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  font-size: 14.5px;
+  color: var(--ts-text);
+  font-family: var(--ts-font-sans);
+  outline: none;
+}
+.cat-search input::placeholder { color: var(--ts-sage-3); }
+
+/* El verde-gris iba fijo (#3d4d3d): en tema oscuro quedaba texto casi negro
+   sobre fondo casi negro, ilegible. Ahora sigue al tema. */
+.cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  color: var(--ts-text-secondary);
+  font-weight: 600;
+  background: var(--ts-bg);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius);
+  height: var(--cat-ctl-h);
+  padding: 0 16px;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+  position: relative;
+}
+.cat-pill:hover { border-color: var(--ts-green); }
+.cat-pill__icon { color: var(--ts-text-secondary); display: inline-flex; }
+/* `.cat-pill` ya solo viste los dos botones de acción (guardar búsqueda, mis
+   búsquedas). Los cuatro filtros pasaron a `<Dropdown>`, así que se van con
+   ellos `.cat-pill select`, `.cat-pill__chev` y el par `--soon`, que además
+   ya no tenía marca a la que aplicarse desde que el filtro de operación dejó
+   de estar «Pronto». */
+
+/* ── layout lista + mapa ─────────────────────────────────────────────────── */
+/* `gap` separa la lista del mapa —antes se tocaban con solo un filete en medio—
+   y `margin-top` los despega de la barra de filtros, que ahora es una tarjeta
+   con esquinas redondeadas y necesita aire alrededor. */
+.cat-body {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 20px;
+  margin-top: 20px;
+}
+.cat-listcol {
+  padding: 0;
+  min-width: 0;
+}
+.cat-listhead { font-size: 13.5px; color: var(--ts-sage); margin-bottom: 18px; }
+.cat-listhead strong { color: var(--ts-text); font-weight: 600; }
+.cat-list { display: grid; gap: 16px; }
+
+.cat-card {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  gap: 16px;
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-beige);
+  border-radius: 16px;
+  padding: 14px;
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.2s ease;
+  text-align: left;
+  width: 100%;
+  font: inherit;
+  position: relative;
+}
+.cat-card:hover { transform: translateY(-3px); box-shadow: 0 26px 44px -30px rgba(36, 49, 42, 0.4); }
+.cat-card.is-active { border-color: var(--ts-green); box-shadow: 0 0 0 1px var(--ts-green); }
+.cat-card__fav,
+.cat-card__cmp {
+  position: absolute;
+  bottom: 12px;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-beige);
+  color: var(--ts-sage-3);
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+.cat-card__fav { right: 12px; }
+.cat-card__cmp { right: 52px; }
+.cat-card__fav:hover,
+.cat-card__cmp:hover { color: var(--ts-clay); border-color: var(--ts-clay); }
+.cat-card__fav.is-active,
+.cat-card__cmp.is-active { color: var(--ts-clay); border-color: var(--ts-clay); background: var(--ts-surface); }
+.cat-card__fav:focus-visible,
+.cat-card__cmp:focus-visible { outline: 2px solid var(--ts-green); outline-offset: 2px; }
+.cat-card__thumb {
+  width: 130px;
+  height: 104px;
+  border-radius: 12px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #e9e3d3, #dfe4d6);
+  color: var(--ts-sage-3);
+  overflow: hidden;
+}
+/* Foto de portada real. */
+.cat-card__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cat-card__body { flex: 1; min-width: 0; }
+.cat-card__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.cat-card__title { font-family: var(--ts-font-serif); font-weight: 600; font-size: 20px; }
+.cat-card__badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ts-green);
+  background: var(--ts-tint-green);
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.cat-card__badge--sale { color: var(--ts-on-ink); background: var(--ts-green-ink); }
+.cat-card__meta {
+  font-size: 13px;
+  color: var(--ts-sage);
+  margin: 6px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cat-card__feats { display: flex; gap: 14px; color: var(--ts-text-secondary); font-size: 13px; }
+.cat-card__feat { display: inline-flex; align-items: center; gap: 5px; }
+.cat-card__price {
+  font-family: var(--ts-font-serif);
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--ts-clay);
+  margin-top: 10px;
+}
+.cat-card__price span { font-size: 12px; color: #8f5f4b; font-family: var(--ts-font-sans); }
+
+/* ── columna del mapa ────────────────────────────────────────────────────── */
+.cat-mapcol {
+  position: sticky;
+  top: 8px;
+  align-self: start;
+  height: calc(100vh - 96px);
+  min-height: 420px;
+  background: var(--ts-tint-green-2);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-lg);
+  overflow: hidden;
+}
+.cat-mapcol .panama-map-container,
+.cat-mapcol .leaflet-container { height: 100%; width: 100%; }
+.cat-mapcard {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  right: 20px;
+  z-index: 500;
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-beige);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 20px 40px -24px rgba(36, 49, 42, 0.4);
+}
+.cat-mapcard__title { font-family: var(--ts-font-serif); font-weight: 600; font-size: 16px; }
+.cat-mapcard__sub { font-size: 12.5px; color: var(--ts-sage); }
+.cat-mapcard__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.cat-mapcard__cmp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--ts-green);
+  background: transparent;
+  border: 1px solid #cdd6c8;
+  padding: 8px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cat-mapcard__cmp:hover { background: var(--ts-tint-green); }
+.cat-mapcard__cmp.is-active {
+  color: var(--ts-clay);
+  border-color: var(--ts-clay);
+  background: var(--ts-clay-tint);
+}
+.cat-mapcard__go {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ts-on-ink);
+  background: var(--ts-green);
+  padding: 9px 16px;
+  border-radius: 9px;
+  text-decoration: none;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.cat-mapcard__go:hover { background: var(--ts-green-ink); }
+
+/* ── estados ─────────────────────────────────────────────────────────────── */
+.cat-state {
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-beige);
+  border-radius: 16px;
+  padding: 26px;
+  font-size: 14px;
+  color: var(--ts-sage-2);
+}
+.cat-state--error { color: #a5573a; }
+.cat-skeleton {
+  height: 132px;
+  border-radius: 16px;
+  background: linear-gradient(100deg, #f3eee2 30%, #ece5d5 50%, #f3eee2 70%);
+  background-size: 200% 100%;
+  animation: catShimmer 1.3s ease-in-out infinite;
+}
+@keyframes catShimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+/* ── responsive ──────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .cat-body { grid-template-columns: 1fr; }
+  .cat-listcol { border-right: 0; }
+  .cat-mapcol {
+    position: relative;
+    top: 0;
+    height: 380px;
+    order: -1;
+    border-bottom: 1px solid var(--ts-border);
+  }
+}
+@media (max-width: 560px) {
+  .cat-filters { padding: 14px 16px; }
+  .cat-card { flex-direction: column; }
+  .cat-card__thumb { width: 100%; height: 150px; }
+}
+
+/* Guardar búsqueda (HU-99) */
+.cat-pill--action {
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cat-pill--action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cat-savefeedback {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--ts-tint-green-2);
+  color: var(--ts-green);
+  font-size: 13.5px;
+}
+
+/* Paginador del catálogo */
+.cat-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 22px 0 8px;
+}
+
+.cat-pager__btn {
+  padding: 9px 18px;
+  border-radius: var(--ts-radius-pill);
+  border: 1px solid var(--ts-border);
+  background: var(--ts-surface);
+  color: var(--ts-text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cat-pager__btn:hover:not(:disabled) { background: var(--ts-paper-tint); }
+.cat-pager__btn:disabled { opacity: 0.45; cursor: default; }
+
+.cat-pager__status { color: var(--ts-sage-2); font-size: 13.5px; }

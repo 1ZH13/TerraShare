@@ -1,0 +1,136 @@
+/* TerraShare — tokens del sistema de diseño editorial.
+   Tema claro por defecto + tema oscuro. El tema se controla con el
+   atributo `data-theme` en <html> (lo fija `lib/theme.ts` sin flash); si no
+   hay elección se usa el claro. */
+
+:root {
+  /* superficies (papel) */
+  --ts-bg: #f4efe4;            /* fondo de página (crema) */
+  --ts-surface: #fffdf8;       /* tarjetas / paneles */
+  --ts-surface-alt: #fbf7ee;   /* bloques alternos */
+  --ts-paper-tint: #f7f2e7;
+
+  /* marca (verde) */
+  --ts-green: #2f5138;         /* primario: botones, activo, marca */
+  --ts-green-ink: #24312a;     /* verde muy oscuro: sidebar admin, tinta fuerte */
+  --ts-green-soft: #55654f;
+  /* verde-gris apagado. Oscurecidos para cumplir contraste WCAG AA (4.5:1) al
+     usarse como texto tenue sobre fondos claros. sage-3 permanece claro:
+     se usa en iconos/bordes/placeholders (contraste no-texto 3:1). */
+  --ts-sage: #59684f;
+  --ts-sage-2: #55634c;
+  --ts-sage-3: #a0ad98;
+
+  /* tintes claros (chips, éxito, hover) */
+  --ts-tint-green: #eef2e6;
+  --ts-tint-green-2: #e7efe0;
+  --ts-tint-green-3: #c9d3c4;
+
+  /* acento */
+  --ts-clay: #a24a2c;          /* terracota: acentos, badges, punto de notificación. Oscurecido para contraste AA como texto */
+  --ts-clay-tint: #f3e4dc;
+
+  /* neutros cálidos */
+  --ts-border: #e6ddc9;        /* bordes/hairlines */
+  --ts-beige: #ece2cd;
+  --ts-beige-2: #e0dbcb;
+
+  /* neutro frío para chips apagados y fragmentos de código. Se usaban en
+     admin.css antes de existir, con un respaldo claro fijo: en tema oscuro eso
+     pintaba una caja casi blanca con el texto crema encima, ilegible. */
+  --ts-tint-2: #ececed;
+  --ts-ink-3: #6b6b63;
+
+  /* texto */
+  --ts-text: #24312a;          /* principal */
+  --ts-text-secondary: #55654f;
+  --ts-text-muted: #59684f;    /* AA 4.5:1 sobre fondos claros */
+
+  /* texto claro sobre rellenos verdes/oscuros (permanece crema en ambos temas) */
+  --ts-on-green: #f4efe4;
+  --ts-on-ink: #f4efe4;
+
+  /* tipografía */
+  --ts-font-serif: "Spectral", Georgia, "Times New Roman", serif;
+  --ts-font-sans: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ts-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  /* radios */
+  --ts-radius-sm: 8px;
+  --ts-radius: 12px;           /* botones */
+  --ts-radius-lg: 16px;        /* tarjetas */
+  --ts-radius-xl: 20px;
+  --ts-radius-pill: 999px;
+
+  /* espaciado base */
+  --ts-space-1: 4px;
+  --ts-space-2: 8px;
+  --ts-space-3: 12px;
+  --ts-space-4: 16px;
+  --ts-space-5: 24px;
+  --ts-space-6: 32px;
+  --ts-space-8: 48px;
+
+  /* sombras (mínimas, estilo papel) */
+  --ts-shadow-sm: 0 1px 2px rgba(36, 49, 42, 0.05);
+  --ts-shadow: 0 6px 24px rgba(36, 49, 42, 0.08);
+
+  /* foco accesible */
+  --ts-ring: 0 0 0 3px rgba(47, 81, 56, 0.28);
+}
+
+/* ─── Tema oscuro ──────────────────────────────────────────────────────
+   Editorial oscuro: papel → tinta cálida verdosa, mucho aire, verde y terracota
+   ligeramente más luminosos para leerse sobre superficies oscuras.
+   Se aplica en un único contexto: la elección explícita del usuario
+   (`:root[data-theme="dark"]`). El SO no decide el tema — sin elección
+   guardada se usa el claro, ver `lib/theme.ts`.
+   `--ts-on-green` y `--ts-on-ink` permanecen crema: son texto sobre rellenos
+   verdes/oscuros que existen en ambos temas. */
+
+:root[data-theme="dark"] {
+  /* superficies (tinta) */
+  --ts-bg: #161c18;
+  --ts-surface: #1e2621;
+  --ts-surface-alt: #19201b;
+  --ts-paper-tint: #212a24;
+
+  /* marca (verde, más luminoso para contraste sobre oscuro) */
+  --ts-green: #4f8a61;
+  --ts-green-ink: #0f140f;     /* superficie más oscura aún: sidebar, cards oscuras */
+  --ts-green-soft: #8aa891;
+  --ts-sage: #9fb0a0;
+  --ts-sage-2: #97a998;
+  --ts-sage-3: #6c7c6e;
+
+  /* tintes (chips, éxito, hover) */
+  --ts-tint-green: #223026;
+  --ts-tint-green-2: #26362b;
+  --ts-tint-green-3: #33463a;
+
+  /* acento */
+  --ts-clay: #d07a54;
+  --ts-clay-tint: #3a241c;
+
+  /* neutros */
+  --ts-border: #33403a;
+  --ts-beige: #2a332c;
+  --ts-beige-2: #313a33;
+  --ts-tint-2: #2f3a33;
+  --ts-ink-3: #97a998;
+
+  /* texto */
+  --ts-text: #ece4d3;
+  --ts-text-secondary: #b7c1b3;
+  --ts-text-muted: #9aa694;
+
+  /* sombras (negro real: el papel ya no aporta profundidad) */
+  --ts-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ts-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+
+  /* foco accesible */
+  --ts-ring: 0 0 0 3px rgba(122, 170, 138, 0.42);
+
+  color-scheme: dark;
+}
+
