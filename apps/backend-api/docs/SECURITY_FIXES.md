@@ -112,9 +112,10 @@ de esquema. Si faltaba una variable crítica, el error se descubría en tiempo d
   Todas las variables requeridas se validan al startup; si falta alguna, el servidor no arranca.
 - Variables requeridas: `MONGODB_URI`, `CLERK_JWKS_URL`, `CLERK_ISSUER`.
 - Variables opcionales con default: `API_PORT` (3000), `ALLOW_DEV_AUTH_BYPASS` (true en dev),
-  `ADMIN_SEED_EMAIL` (terradmin@gmail.com), `WHATSAPP_CONTACT_ENABLED` (false).
+  `WHATSAPP_CONTACT_ENABLED` (false).
 - Variables opcionales sin default: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
-  `CLERK_SECRET_KEY`.
+  `CLERK_SECRET_KEY`, `ADMIN_SEED_EMAIL` (correo de la primera cuenta admin; solo
+  cuenta si está verificado en Clerk).
 
 ### Rotación de secretos
 

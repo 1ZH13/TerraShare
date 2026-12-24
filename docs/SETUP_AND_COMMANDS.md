@@ -11,8 +11,8 @@ Cada ámbito tiene su plantilla; cópiala a `.env` en la misma carpeta:
 - API en local: `apps/backend-api/.env.example`
 - Web en local: `apps/web/.env.example`
 
-Cuenta admin inicial: la que tenga en Clerk el correo de `ADMIN_SEED_EMAIL`. La
-contraseña se gestiona en Clerk, nunca en variables de entorno.
+Cuentas de prueba (admin, propietario y dos usuarios): se crean en Clerk con
+`bun run usuarios:prueba` desde `apps/backend-api`. Ver su README.
 
 ## 3. Comandos raiz
 ```bash
@@ -82,10 +82,9 @@ El backend admite dos modos de autenticacion en dev, conmutables por entorno:
 Para forzar solo tokens reales en un entorno (o en produccion), poner
 `ALLOW_DEV_AUTH_BYPASS=false`.
 
-**Rol admin (D-5):** el rol `admin` se asigna automaticamente al usuario cuyo
-email coincide con `ADMIN_SEED_EMAIL`. Antes de produccion, revisar/rotar ese
-valor y preferir asignar el rol via `public_metadata` de Clerk en vez del email
-semilla.
+**Rol admin (D-5):** se asigna con `public_metadata.role` en Clerk.
+`ADMIN_SEED_EMAIL` es opcional: da el rol en la API a ese correo si Clerk lo tiene
+verificado. La web solo mira el rol de Clerk.
 
 ## 5. CI
 

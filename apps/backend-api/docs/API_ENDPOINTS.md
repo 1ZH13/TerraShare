@@ -91,7 +91,7 @@ Filtros de `GET /lands`: `q`, `use`, `province`, `district`, `operation`,
 | Método | Ruta | Acceso | Para qué |
 |---|---|---|---|
 | POST | `/payments/create-intent` | arrendatario o admin | Iniciar el pago integrado en la web |
-| POST | `/payments/checkout-session` | arrendatario o admin | Iniciar el pago en la página de Stripe |
+| POST | `/payments/checkout-session` | arrendatario o admin | Iniciar el pago en la página de Stripe (`409` si ya hay uno en curso o cobrado) |
 | POST | `/payments/confirm` | partes | Consultar a Stripe si ya se pagó |
 | GET | `/payments` | sesión | Mis pagos |
 | GET | `/payments/:paymentId` | partes | Detalle |

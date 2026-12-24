@@ -15,6 +15,7 @@ import {
   DEV_SESSION_PREFIX,
   discardPayment,
   findUnsettledPayments,
+  PAID_STATUSES,
   PaymentInProgressError,
   UNSETTLED_STATUSES,
   type OpenPayment,
@@ -62,7 +63,6 @@ export interface PaymentSessionResult {
   reused: boolean;
 }
 
-const PAID_STATUSES = ["paid", "partially_refunded"];
 
 /**
  * Devuelve el pago abierto que se puede continuar, si lo hay, y cierra los demás.

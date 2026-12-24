@@ -24,6 +24,7 @@ import {
   AuditEvent, Chat, ChatMessage, Contract, Favorite, Land, Lead, Notification,
   Payment, RentalRequest, Report, Review, SavedSearch, User, Visit,
 } from "./schemas";
+import { DEMO_ACCOUNTS, demoAccountId, type DemoAccount } from "./demo-accounts";
 import { landPhoto } from "./seed-photo";
 import { photoUrl, storeLandPhoto } from "../lib/land-photos";
 
@@ -64,26 +65,29 @@ interface Actor {
   marketPreference?: "busco" | "ofrezco";
 }
 
-/**
- * Cuentas de prueba del entorno de desarrollo de Clerk. El id de la cuenta
- * principal se puede sustituir con `SEED_MAIN_CLERK_ID` para sembrar contra
- * otra sesión sin tocar el código.
- */
-const MAIN_CLERK_ID = process.env.SEED_MAIN_CLERK_ID || "user_3G7OsFKNNfMXJ85lEbqEwqZJvQi";
+// Cuentas con las que se inicia sesión. Sus ids de Clerk llegan por el entorno.
+const ME = demoAccountId(DEMO_ACCOUNTS.main);
+const ALICE = demoAccountId(DEMO_ACCOUNTS.alice);
+const BOB = demoAccountId(DEMO_ACCOUNTS.bob);
+const ADMIN = demoAccountId(DEMO_ACCOUNTS.admin);
+// Personajes de relleno, sin cuenta en Clerk.
+const ADMIN2 = "demo_admin_02";
+const DIEGO = "demo_diego";
+const LUCIA = "demo_lucia";
 
-const ME = MAIN_CLERK_ID;
-const ALICE = "user_3G9xea7HGkdJYgT9vUOxZGXloFh";
-const BOB = "user_3G9yI9HBzC4R9FCkdoK8ooKj8I8";
-const ADMIN = "user_3GHcoklFmax37t0GUdAPZoqBwJx";
-const ADMIN2 = "user_3CwqKl9BfXPsQ15JB60vxeCUTye";
-const DIEGO = "user_3CxedFfLXcE3YV0hU5vfFHGFwx3";
-const LUCIA = "user_3CxePa7NncC8LqGFkkqJgQepPW2";
+/** Datos del actor que salen de su cuenta de prueba, para que coincidan con Clerk. */
+const fromAccount = (account: DemoAccount) => ({
+  clerkUserId: demoAccountId(account),
+  email: account.email,
+  fullName: `${account.firstName} ${account.lastName}`,
+  role: account.role,
+});
 
-const REAL_ACTORS: Actor[] = [
-  { clerkUserId: ME, email: "marta.rios@example.com", fullName: "Marta Ríos", role: "user", verified: true, province: "Panamá", marketPreference: "ofrezco" },
-  { clerkUserId: ALICE, email: "terra.alice+clerk_test@example.com", fullName: "Alice Tester", role: "user", verified: true, province: "Chiriquí", marketPreference: "ofrezco" },
-  { clerkUserId: BOB, email: "terra.bob+clerk_test@example.com", fullName: "Bob Tester", role: "user", province: "Coclé", marketPreference: "busco" },
-  { clerkUserId: ADMIN, email: "vero.buyer+clerk_test@example.com", fullName: "Vero Compradora", role: "admin", verified: true, province: "Panamá" },
+const MAIN_ACTORS: Actor[] = [
+  { ...fromAccount(DEMO_ACCOUNTS.main), verified: true, province: "Panamá", marketPreference: "ofrezco" },
+  { ...fromAccount(DEMO_ACCOUNTS.alice), verified: true, province: "Chiriquí", marketPreference: "ofrezco" },
+  { ...fromAccount(DEMO_ACCOUNTS.bob), province: "Coclé", marketPreference: "busco" },
+  { ...fromAccount(DEMO_ACCOUNTS.admin), verified: true, province: "Panamá" },
   { clerkUserId: ADMIN2, email: "admin.demo@example.com", fullName: "Admin Demo", role: "admin", verified: true, province: "Panamá" },
   { clerkUserId: DIEGO, email: "diego.herrera@example.com", fullName: "Diego Herrera", role: "user", province: "Herrera", marketPreference: "busco" },
   { clerkUserId: LUCIA, email: "lucia.moreno@example.com", fullName: "Lucía Moreno", role: "user", province: "Veraguas", marketPreference: "ofrezco" },
@@ -107,7 +111,7 @@ const SYNTHETIC_ACTORS: Actor[] = SYNTHETIC_NAMES.map((fullName, i) => ({
   marketPreference: i % 2 === 0 ? ("ofrezco" as const) : ("busco" as const),
 }));
 
-const ACTORS = [...REAL_ACTORS, ...SYNTHETIC_ACTORS];
+const ACTORS = [...MAIN_ACTORS, ...SYNTHETIC_ACTORS];
 const SYNTHETIC_IDS = SYNTHETIC_ACTORS.filter((a) => a.status !== "blocked").map((a) => a.clerkUserId);
 
 // ─── Catálogo de terrenos ────────────────────────────────────────────────────

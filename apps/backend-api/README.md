@@ -49,17 +49,22 @@ recorrer la app: terrenos con fotos, solicitudes en los siete estados,
 contratos en los cuatro, pagos (incluidos reembolsos), chats con conversación,
 favoritos, reportes, reseñas, búsquedas guardadas, visitas y notificaciones.
 
-Todo cuelga de cuentas reales de Clerk, porque las rutas filtran por
+Todo cuelga de las cuentas de prueba de Clerk, porque las rutas filtran por
 `authUser.id`, que *es* el id de Clerk: sin eso una sesión real no ve nada
 suyo. La cuenta principal aparece a la vez como **dueña** (los terrenos
 `land_me_*`) y como **arrendataria** (solicitudes sobre los de Alice), para
 que las dos caras del producto tengan datos en la misma sesión.
 
-Para sembrar contra otra cuenta, sin tocar el código:
+Antes de sembrar, crea las cuentas (un admin, un propietario, Alice y Bob):
 
 ```bash
-SEED_MAIN_CLERK_ID=user_xxxxxxxx bun run seed:demo
+bun run usuarios:prueba
 ```
+
+Solo funciona con una clave `sk_test_` de Clerk, crea las que falten y no borra
+ninguna. Guarda las contraseñas en `credenciales-locales.md` (raíz) y los ids en
+`apps/backend-api/.env.local`; git ignora los dos. Sin ese paso los datos usan ids
+ficticios y ninguna sesión los ve como suyos.
 
 El script aplica las migraciones pendientes antes de escribir y borra las
 colecciones de negocio (no `_migrations`). Se niega a correr con

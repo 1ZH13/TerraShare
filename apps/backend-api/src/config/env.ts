@@ -8,7 +8,7 @@ export const envSchema = z.object({
   CLERK_ISSUER: z.string().min(1, "CLERK_ISSUER is required"),
   ALLOW_DEV_AUTH_BYPASS: z.string().optional(),
   REQUIRE_ADMIN_MFA: z.string().optional(),
-  ADMIN_SEED_EMAIL: z.string().default("terradmin@gmail.com"),
+  ADMIN_SEED_EMAIL: z.string().optional(),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   // Comisión de plataforma en basis points (100 bps = 1%). Default 5%. (HU-41)
@@ -55,7 +55,13 @@ export const env = {
     const fallback = process.env.NODE_ENV === "production" ? "true" : "false";
     return (process.env.REQUIRE_ADMIN_MFA ?? fallback) === "true";
   },
-  adminSeedEmail: parsed.ADMIN_SEED_EMAIL.toLowerCase(),
+  /**
+   * Correo que recibe el rol admin sin tenerlo en Clerk, para la primera cuenta
+   * de una instalación. Opcional, y solo cuenta si Clerk lo tiene verificado.
+   */
+  get adminSeedEmail(): string | undefined {
+    return process.env.ADMIN_SEED_EMAIL?.trim().toLowerCase() || undefined;
+  },
   clerkSecretKey: parsed.CLERK_SECRET_KEY,
   get clerkBackendConfigured() {
     return !!process.env.CLERK_SECRET_KEY;

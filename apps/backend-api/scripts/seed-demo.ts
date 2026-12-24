@@ -2,7 +2,8 @@
  * Puebla la base de desarrollo con el juego de datos de demostración.
  *
  *   bun run seed:demo
- *   SEED_MAIN_CLERK_ID=user_xxx bun run seed:demo   # sembrar contra otra cuenta
+ *
+ * Los datos cuelgan de las cuentas que crea `bun run usuarios:prueba`.
  *
  * BORRA las colecciones de negocio antes de escribir. Se niega a ejecutarse con
  * NODE_ENV=production salvo que se pase --force, para que un despiste no vacíe

@@ -13,6 +13,7 @@ import { env } from "../config/env";
  */
 export interface ClerkUserProfile {
   email?: string;
+  emailVerified?: boolean;
   fullName?: string;
   phone?: string;
   role?: string;
@@ -80,6 +81,7 @@ export async function getClerkUserProfile(
     const metadataRole = (user.publicMetadata as Record<string, unknown> | undefined)?.role;
     const profile: ClerkUserProfile = {
       email: user.primaryEmailAddress?.emailAddress ?? undefined,
+      emailVerified: user.primaryEmailAddress?.verification?.status === "verified",
       fullName: user.fullName?.trim() || undefined,
       phone: user.primaryPhoneNumber?.phoneNumber ?? undefined,
       role: typeof metadataRole === "string" ? metadataRole : undefined,

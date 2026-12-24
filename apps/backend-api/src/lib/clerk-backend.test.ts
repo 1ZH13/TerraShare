@@ -8,7 +8,7 @@ import {
 } from "./clerk-backend";
 
 interface FakeUserShape {
-  primaryEmailAddress: { emailAddress: string } | null;
+  primaryEmailAddress: { emailAddress: string; verification?: { status: string } } | null;
   fullName: string | null;
   primaryPhoneNumber: { phoneNumber: string } | null;
   publicMetadata?: Record<string, unknown>;
@@ -49,7 +49,10 @@ describe("getClerkUserProfile", () => {
     __setClerkClientForTests(
       makeFakeClient(
         {
-          primaryEmailAddress: { emailAddress: "real@example.com" },
+          primaryEmailAddress: {
+            emailAddress: "real@example.com",
+            verification: { status: "verified" },
+          },
           fullName: "Real Person",
           primaryPhoneNumber: { phoneNumber: "+50761234567" },
         },
@@ -60,6 +63,7 @@ describe("getClerkUserProfile", () => {
     const profile = await getClerkUserProfile("user_1");
     expect(profile).toEqual({
       email: "real@example.com",
+      emailVerified: true,
       fullName: "Real Person",
       phone: "+50761234567",
       role: undefined,

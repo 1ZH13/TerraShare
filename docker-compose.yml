@@ -18,7 +18,7 @@ services:
       # Opcionales: llevan el mismo valor por defecto que `config/env.ts`.
       - STRIPE_PLATFORM_FEE_BPS=${STRIPE_PLATFORM_FEE_BPS:-500}
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
-      - ADMIN_SEED_EMAIL=${ADMIN_SEED_EMAIL:-terradmin@gmail.com}
+      - ADMIN_SEED_EMAIL=${ADMIN_SEED_EMAIL:-}
       - REQUIRE_ADMIN_MFA=${REQUIRE_ADMIN_MFA:-true}
       - WHATSAPP_CONTACT_ENABLED=${WHATSAPP_CONTACT_ENABLED:-false}
       - BACKUP_ENCRYPTION_KEY=${BACKUP_ENCRYPTION_KEY:-}
