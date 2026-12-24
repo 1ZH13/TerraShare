@@ -12,10 +12,11 @@ La prueba de cada caso y su estado están en la [matriz](matriz.md).
 | ALQ-03 | Alta | Solicitar fechas que pisan una solicitud aprobada | Error 409 y no se crea |
 | ALQ-04 | Alta | Aprobar dos solicitudes que se pisan | La segunda da 409 |
 | ALQ-05 | Alta | Solicitar el terreno propio | Error 422 |
-| ALQ-06 | Media | El interesado cancela antes de la respuesta | Pasa a «Cancelada»; un tercero no puede hacerlo |
+| ALQ-06 | Media | El interesado cancela y confirma antes de pagar | Pasa a «Cancelada» y avisa al dueño; un tercero no puede hacerlo |
 | ALQ-07 | Alta | Crear, aprobar, rechazar o cancelar una solicitud | La otra parte recibe un aviso |
 | ALQ-08 | Media | Solicitar con una fecha de inicio pasada | Se rechaza |
 | ALQ-09 | Alta | Firmar y completar el contrato | Pasa de borrador a activo y a completado |
+| ALQ-10 | Alta | Cancelar con la página de pago abierta | El pago se cierra; si ya se está cobrando, no se cancela |
 
 ## Permisos
 
@@ -49,6 +50,12 @@ La prueba de cada caso y su estado están en la [matriz](matriz.md).
 | PRI-03 | Media | Exportar los datos propios | Contiene correo y perfil |
 | PRI-04 | Alta | Abrir un terreno en borrador ajeno | 404 |
 | PRI-05 | Alta | Eliminar la cuenta desde la web y volver a entrar | La cuenta ya no da acceso |
+
+## Visitas
+
+| Caso | Prioridad | Pasos | Resultado esperado |
+|---|---|---|---|
+| VIS-01 | Media | Proponer una visita y confirmarla | Solo la responde el dueño; no admite días pasados |
 
 ## Perfil y límites
 

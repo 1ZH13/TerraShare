@@ -50,6 +50,9 @@ producción: con `NODE_ENV=production` la API se niega a arrancar si está activ
 En el navegador se entra con las cuentas de prueba de Clerk. En QA empiezan de cero,
 sin los datos de `demo_main` ni `demo_bob`.
 
+La API de QA usa un Clerk simulado (`CLERK_SIMULATED`), así que eliminar una cuenta aquí
+nunca borra una real. En producción la API no arranca con esa opción.
+
 ## Límite de peticiones
 
 Aquí está en 100 000 por minuto para no estorbar a las pruebas de carga; en la
