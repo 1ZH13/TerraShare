@@ -94,6 +94,7 @@ export type {
 
 // Datos territoriales de Panamá (única fuente para desplegables y validación)
 export * from "./data/panama";
+export * from "./data/dates";
 
 // Schemas (Zod)
 export * from "./schemas";

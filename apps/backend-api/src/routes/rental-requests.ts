@@ -1,5 +1,9 @@
 import { Hono } from "hono";
-import { UpdateRentalRequestStatusSchema } from "@terrashare/shared";
+import {
+  PAST_START_MESSAGE,
+  startsInThePast,
+  UpdateRentalRequestStatusSchema,
+} from "@terrashare/shared";
 
 import { failure, success } from "../lib/api-response";
 import { validateBody } from "../lib/validate";
@@ -111,6 +115,9 @@ rentalRequestRoutes.post("/rental-requests", requireAuth, async (c) => {
   const periodEnd = Date.parse(body.period.endDate);
   if (Number.isNaN(periodStart) || Number.isNaN(periodEnd) || periodEnd <= periodStart) {
     return failure(c, 400, "VALIDATION_ERROR", "Invalid rental period");
+  }
+  if (startsInThePast(body.period.startDate)) {
+    return failure(c, 400, "VALIDATION_ERROR", PAST_START_MESSAGE);
   }
 
   const period = { startDate: body.period.startDate, endDate: body.period.endDate };
