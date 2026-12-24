@@ -62,6 +62,8 @@ describe("create_payment_session tool (HU-77)", () => {
     await createPaymentSession(paymentInput(), TENANT);
     const request = await RentalRequest.findOne({ id: "rr_payable" }).lean();
     expect((request as { status: string }).status).toBe("pending_payment");
+    const history = await AuditEvent.find({ entity: "rental_request", entityId: "rr_payable" }).lean();
+    expect(history.map((e) => e.metadata)).toEqual([{ from: "approved", to: "pending_payment" }]);
   });
 
   it("un admin también puede iniciar el pago", async () => {

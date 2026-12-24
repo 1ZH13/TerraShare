@@ -12,7 +12,7 @@ import { failure, success } from "../lib/api-response";
 import { validateBody } from "../lib/validate";
 import { requireAuth, requireAdmin } from "../middleware/require-auth";
 import { verifyStripeWebhook, WebhookVerificationError } from "../lib/stripe-webhook";
-import { createAuditEvent, SYSTEM_ACTOR } from "../store/audit";
+import { createAuditEvent, SYSTEM_ACTOR, type AuditActor } from "../store/audit";
 import { Payment, RentalRequest, Land, Contract, User } from "../db/schemas";
 import {
   canInitiatePayment,
@@ -134,6 +134,23 @@ type PaymentLean = {
   status: string;
 };
 
+/** Cambia el estado de la solicitud y lo anota en su historial si de verdad cambió. */
+async function moveRequest(actor: AuditActor, requestId: string, to: "pending_payment" | "paid") {
+  const before = await RentalRequest.findOneAndUpdate(
+    { id: requestId },
+    { status: to, updatedAt: new Date() },
+    { returnDocument: "before" },
+  ).lean();
+  if (!before || before.status === to) return;
+  await createAuditEvent({
+    actor,
+    entity: "rental_request",
+    action: "status_changed",
+    entityId: requestId,
+    metadata: { from: before.status, to },
+  });
+}
+
 /**
  * Aplica una transición de estado del pago de forma idempotente. Al pasar a
  * "paid" (y solo si no lo estaba ya) marca la solicitud como pagada y crea el
@@ -141,6 +158,7 @@ type PaymentLean = {
  * de confirmación (que verifica el estado directamente contra Stripe).
  */
 async function applyPaidTransition(
+  actor: AuditActor,
   payment: PaymentLean,
   newStatus: string,
   extras: { paymentIntentId?: string; stripeSessionId?: string } = {},
@@ -159,10 +177,7 @@ async function applyPaidTransition(
   // El pago se marca al final, después de sus efectos (todos idempotentes): si
   // algo falla a medias sigue sin constar como pagado y el reintento lo completa.
   if (newStatus === "paid" && payment.status !== "paid") {
-    await RentalRequest.updateOne(
-      { id: payment.rentalRequestId },
-      { status: "paid", updatedAt: new Date() },
-    );
+    await moveRequest(actor, payment.rentalRequestId, "paid");
 
     // Auto-create a draft contract for the now-paid rental. Idempotent: a
     // webhook can be delivered more than once, so skip if one already exists.
@@ -381,10 +396,7 @@ paymentRoutes.post("/payments/create-intent", requireAuth, async (c) => {
       stripePaymentIntentId: paymentIntent.id,
     });
 
-    await RentalRequest.updateOne(
-      { id: request.id },
-      { status: "pending_payment", updatedAt: new Date() },
-    );
+    await moveRequest(authUser, request.id, "pending_payment");
 
     await createAuditEvent({
       actor: authUser,
@@ -509,10 +521,7 @@ paymentRoutes.post("/payments/checkout-session", requireAuth, async (c) => {
       );
     }
 
-    await RentalRequest.updateOne(
-      { id: request.id },
-      { status: "pending_payment", updatedAt: new Date() },
-    );
+    await moveRequest(authUser, request.id, "pending_payment");
 
     await createAuditEvent({
       actor: authUser,
@@ -680,7 +689,7 @@ paymentRoutes.post("/payments/confirm", requireAuth, async (c) => {
   }
 
   if (paidAtStripe) {
-    await applyPaidTransition(payment, "paid", { paymentIntentId: resolvedIntentId });
+    await applyPaidTransition(authUser, payment, "paid", { paymentIntentId: resolvedIntentId });
     await createAuditEvent({
       actor: authUser,
       entity: "payment",
@@ -974,7 +983,7 @@ paymentRoutes.post("/webhooks/stripe", async (c) => {
   }
 
   try {
-    await applyPaidTransition(payment, newStatus, { paymentIntentId, stripeSessionId });
+    await applyPaidTransition(SYSTEM_ACTOR, payment, newStatus, { paymentIntentId, stripeSessionId });
   } catch (err) {
     if (eventId) await releaseWebhook(eventId);
     throw err;
