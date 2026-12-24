@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { Land } from "@backend/db/schemas";
+import { changeLandStatus } from "@backend/lib/land-status";
+import type { ActingUser } from "../context";
 import { ToolError, type ToolDefinition } from "./define-tool";
 import { canMutateLand } from "../permissions";
 
@@ -17,14 +19,14 @@ export const setLandStatusInput = {
 export type SetLandStatusInput = z.infer<z.ZodObject<typeof setLandStatusInput>>;
 
 /**
- * Función pura de actualización (testeable de forma aislada). Cambia el
- * estado de un terreno y registra evento de auditoría.
+ * Función pura (testeable de forma aislada). Cambia el estado igual que la API:
+ * audita y, al publicar, avisa a las búsquedas guardadas que coinciden.
  */
 export async function setLandStatus(rawInput: {
   landId: string;
   status: "draft" | "active" | "inactive";
   actingUserId: string | null;
-  actingUserRole?: string;
+  actingUserRole?: ActingUser["role"];
 }): Promise<Record<string, unknown>> {
   if (!rawInput.actingUserId) {
     throw new ToolError("Se requiere un usuario autenticado");
@@ -33,21 +35,15 @@ export async function setLandStatus(rawInput: {
   const land = await Land.findOne({ id: rawInput.landId, deletedAt: null }).lean();
   if (!land) throw new ToolError("Terreno no encontrado");
 
-  // Check permission: only owner or admin can mutate
-  if (!canMutateLand({ id: rawInput.actingUserId, role: rawInput.actingUserRole ?? "user" } as any, land as any)) {
+  const actor = { id: rawInput.actingUserId, role: rawInput.actingUserRole ?? "user" };
+  if (!canMutateLand(actor as ActingUser, land)) {
     throw new ToolError("No autorizado para modificar este terreno");
   }
 
-  const updated = await Land.findOneAndUpdate(
-    { id: rawInput.landId },
-    { status: rawInput.status, updatedAt: new Date().toISOString() },
-    { returnDocument: "after" }
-  ).lean();
-
-  if (!updated) throw new ToolError("Error al actualizar el terreno");
-
-  const { _id, __v, ...rest } = updated as unknown as Record<string, unknown>;
-  return rest;
+  const { _id, __v, ...current } = land;
+  const { updated, alerts } = await changeLandStatus(current, rawInput.status, actor);
+  await alerts;
+  return updated;
 }
 
 /**
