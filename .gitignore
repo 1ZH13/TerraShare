@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local Python artifacts (just in case)
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Coverage
+coverage/
+
+# Playwright
+playwright-report/
+test-results/
+
+# Local frontend cache
+apps/**/.vite/
+
+# Temporary PR body drafts
+pr_body*.txt
+pr_body*.md
+
+# Config del cliente MCP: lleva rutas absolutas de cada máquina y el id de Clerk
+# en cuyo nombre actúa el servidor. Ver .mcp.json.example para la plantilla.
+.mcp.json
+
+# TanStack Start generated route tree
+apps/web/src/routeTree.gen.ts
