@@ -661,6 +661,86 @@
           "response": []
         },
         {
+          "name": "Catálogo filtrado por área",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Todos miden entre 20 y 60 ha\", () => {",
+                  "  const { data } = pm.response.json();",
+                  "  pm.expect(data.items).to.be.an(\"array\").that.is.not.empty;",
+                  "  data.items.forEach((l) => pm.expect(l.area).to.be.within(20, 60));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lands?areaMin=20&areaMax=60",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lands"
+              ],
+              "query": [
+                {
+                  "key": "areaMin",
+                  "value": "20"
+                },
+                {
+                  "key": "areaMax",
+                  "value": "60"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Área mínima mayor que la máxima",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Explica el campo\", () => pm.expect(pm.response.json().error.details[0].field).to.eql(\"areaMin\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lands?areaMin=60&areaMax=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lands"
+              ],
+              "query": [
+                {
+                  "key": "areaMin",
+                  "value": "60"
+                },
+                {
+                  "key": "areaMax",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "Un tercero no lo edita",
           "event": [
             {

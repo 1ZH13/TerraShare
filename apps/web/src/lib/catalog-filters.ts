@@ -22,6 +22,9 @@ export interface CatalogFilterState {
   province: string;
   operation: string;
   maxPrice: number;
+  /** Hectáreas; sin valor, no filtra. */
+  areaMin?: number;
+  areaMax?: number;
 }
 
 export const EMPTY_FILTERS: CatalogFilterState = {
@@ -54,7 +57,18 @@ export function hasAnyFilter(f: CatalogFilterState): boolean {
     || f.province !== ANY_PROVINCE
     || f.operation !== ANY_OPERATION
     || f.maxPrice < NO_PRICE_LIMIT
+    || f.areaMin !== undefined
+    || f.areaMax !== undefined
   );
+}
+
+/** Por qué no se puede buscar con ese rango de área, o vacío si es válido. */
+export function areaError({ areaMin, areaMax }: Pick<CatalogFilterState, "areaMin" | "areaMax">): string {
+  if ((areaMin ?? 0) < 0 || (areaMax ?? 0) < 0) return "El área no puede ser negativa.";
+  if (areaMin !== undefined && areaMax !== undefined && areaMin > areaMax) {
+    return "El área mínima no puede superar la máxima.";
+  }
+  return "";
 }
 
 /**
@@ -74,6 +88,8 @@ export function filtersToParams(f: CatalogFilterState): Record<string, string | 
   // texto el router lo mete entrecomillado en la URL (`priceMax=%221500%22`) y
   // al volver a leerlo `Number('"1500"')` es NaN.
   if (f.maxPrice < NO_PRICE_LIMIT) params.priceMax = f.maxPrice;
+  if (f.areaMin !== undefined) params.areaMin = f.areaMin;
+  if (f.areaMax !== undefined) params.areaMax = f.areaMax;
   return params;
 }
 
@@ -86,19 +102,20 @@ export function paramsToFilters(params: Record<string, unknown> | undefined): Ca
     return typeof value === "string" && value.trim() ? value : undefined;
   };
 
-  const rawMax = params.priceMax;
-  const maxPrice = typeof rawMax === "number"
-    ? rawMax
-    : typeof rawMax === "string" && rawMax.trim() && Number.isFinite(Number(rawMax))
-      ? Number(rawMax)
-      : NO_PRICE_LIMIT;
+  const num = (key: string): number | undefined => {
+    const value = params[key];
+    if (typeof value === "number") return value;
+    return typeof value === "string" && value.trim() && Number.isFinite(Number(value)) ? Number(value) : undefined;
+  };
 
   return {
     q: str("q") ?? "",
     use: str("use") ?? ANY_USE,
     province: str("province") ?? ANY_PROVINCE,
     operation: str("operation") ?? ANY_OPERATION,
-    maxPrice,
+    maxPrice: num("priceMax") ?? NO_PRICE_LIMIT,
+    areaMin: num("areaMin"),
+    areaMax: num("areaMax"),
   };
 }
 
@@ -111,6 +128,9 @@ export function describeFilters(params: Record<string, unknown> | undefined): st
   if (f.use !== ANY_USE) parts.push(USE_LABELS[f.use] ?? f.use);
   if (f.province !== ANY_PROVINCE) parts.push(f.province);
   if (f.maxPrice < NO_PRICE_LIMIT) parts.push(`hasta $${f.maxPrice.toLocaleString("es-PA")}/mes`);
+  if (f.areaMin !== undefined && f.areaMax !== undefined) parts.push(`${f.areaMin}–${f.areaMax} ha`);
+  else if (f.areaMin !== undefined) parts.push(`desde ${f.areaMin} ha`);
+  else if (f.areaMax !== undefined) parts.push(`hasta ${f.areaMax} ha`);
   if (f.q) parts.push(`«${f.q}»`);
 
   return parts.length > 0 ? parts.join(" · ") : "Cualquier terreno";

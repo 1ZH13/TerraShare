@@ -84,6 +84,14 @@ describe("search_lands: mismas reglas que el catálogo", () => {
     expect(await ids({ operation: "venta" })).toEqual(["land_ambas", "land_b", "land_venta"]);
   });
 
+  it("filtra por área y rechaza un rango imposible", async () => {
+    await mongoose.connection.db!.collection("lands").updateOne({ id: "land_ambas" }, { $set: { area: 7777 } });
+    expect(await ids({ areaMin: 7777, areaMax: 7777 })).toEqual(["land_ambas"]);
+    expect(await ids({ areaMax: 7776 })).not.toContain("land_ambas");
+    await expect(searchLands({ areaMin: 60, areaMax: 20 })).rejects.toThrow("El área mínima no puede superar la máxima.");
+    await expect(searchLands({ areaMin: -1 })).rejects.toThrow();
+  });
+
   it("un terreno solo en venta no aparece al filtrar por renta", async () => {
     expect(await ids({ priceMax: 500 })).toEqual(["land_a", "land_ambas"]);
   });

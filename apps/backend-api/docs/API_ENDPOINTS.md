@@ -55,7 +55,7 @@ Prefijo `/api/v1`. Acceso: **público**, **sesión** (cualquier usuario), **part
 | DELETE | `/lands/:landId/photos/:fileId` | dueño | Borrar una foto |
 
 Filtros de `GET /lands`: `q`, `use`, `province`, `district`, `operation`,
-`priceMin`, `priceMax`, `availableFrom`, `availableTo`, `sort`, `order`, `page`, `pageSize`.
+`priceMin`, `priceMax`, `areaMin`, `areaMax`, `availableFrom`, `availableTo`, `sort`, `order`, `page`, `pageSize`.
 
 ## Favoritos, búsquedas y visitas
 

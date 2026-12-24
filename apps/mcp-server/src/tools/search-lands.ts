@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { Land } from "@backend/db/schemas";
 import { buildLandQuery } from "@backend/lib/land-query";
-import type { ToolDefinition } from "./define-tool";
+import { ToolError, type ToolDefinition } from "./define-tool";
 
 /**
  * Tool HU-63: Buscar terrenos. Espeja los filtros públicos de
@@ -21,6 +21,8 @@ export const searchLandsInput = {
   operation: z.enum(["alquiler", "venta", "ambas"]).optional().describe("Tipo de operación; 'alquiler' y 'venta' incluyen los terrenos que admiten ambas"),
   priceMin: z.number().nonnegative().optional().describe("Renta mensual mínima (descarta los terrenos solo en venta)"),
   priceMax: z.number().nonnegative().optional().describe("Renta mensual máxima (descarta los terrenos solo en venta)"),
+  areaMin: z.number().nonnegative().optional().describe("Área mínima en hectáreas"),
+  areaMax: z.number().nonnegative().optional().describe("Área máxima en hectáreas"),
   availableFrom: z.string().optional().describe("Disponible desde esta fecha (AAAA-MM-DD)"),
   availableTo: z.string().optional().describe("Disponible hasta esta fecha (AAAA-MM-DD)"),
   page: z.number().int().min(1).default(1),
@@ -43,6 +45,10 @@ export interface SearchLandsResult {
  */
 export async function searchLands(rawInput: unknown): Promise<SearchLandsResult> {
   const input = SearchLandsSchema.parse(rawInput ?? {});
+
+  if (input.areaMin !== undefined && input.areaMax !== undefined && input.areaMin > input.areaMax) {
+    throw new ToolError("El área mínima no puede superar la máxima.");
+  }
 
   const query = { ...buildLandQuery(input), deletedAt: null };
 
@@ -77,7 +83,7 @@ export const searchLandsTool: ToolDefinition<typeof searchLandsInput> = {
   name: "search_lands",
   title: "Buscar terrenos",
   description:
-    "Busca terrenos publicados (activos) con filtros por texto, ubicación, uso, operación y precio. Devuelve resultados paginados.",
+    "Busca terrenos publicados (activos) con filtros por texto, ubicación, uso, operación, precio y área. Devuelve resultados paginados.",
   inputSchema: searchLandsInput,
   requires: "public",
   handler: (args) => searchLands(args),

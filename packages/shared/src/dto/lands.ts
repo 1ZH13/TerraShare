@@ -106,6 +106,8 @@ export interface LandFilterDto {
   use?: LandUse;
   priceMin?: number;
   priceMax?: number;
+  areaMin?: number;
+  areaMax?: number;
   province?: string;
   district?: string;
   availableFrom?: string;

@@ -12,7 +12,7 @@ TerraShare cubre el ciclo completo de un trato de tierra, de la búsqueda al pag
 
 | | Capacidad |
 |---|---|
-| 🗺️ **Catálogo con mapa** | Explora terrenos sobre el mapa de Panamá, con filtros por provincia, distrito, uso, operación y precio, búsquedas guardadas y comparador. |
+| 🗺️ **Catálogo con mapa** | Explora terrenos sobre el mapa de Panamá, con filtros por provincia, distrito, uso, operación, precio y área, búsquedas guardadas y comparador. |
 | 🌾 **Alquiler y venta** | Cada terreno se publica en alquiler, venta o ambas; el detalle ofrece «Solicitar alquiler» y/o «Solicitar compra». |
 | 📸 **Publicación guiada** | Asistente por pasos: datos, ubicación (provincia → distrito dependiente), precio y hasta 10 fotos, con galería en mosaico y visor a pantalla completa. |
 | 📩 **Solicitudes y ofertas** | El interesado solicita o hace una oferta; el dueño ve quién, qué uso, periodo o importe, y el mensaje, y aprueba o rechaza. |

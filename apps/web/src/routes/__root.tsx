@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { ClerkProvider } from "@clerk/clerk-react";
-import { esES } from "@clerk/localizations";
+import { esES } from "@clerk/localizations/es-ES";
 import { getClerkAppearance } from "../clerkAppearance";
 import { useTheme } from "../hooks/useTheme";
 import ErrorBoundary from "../components/ErrorBoundary";

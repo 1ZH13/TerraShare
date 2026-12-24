@@ -109,6 +109,13 @@ describe("matchesFilters — precio", () => {
     expect(matchesFilters(land(), { priceMin: 2500 })).toBe(false);
   });
 
+  it("respeta el rango de área, con los extremos incluidos", () => {
+    const twenty = land({ area: 20 } as Partial<ILand>);
+    expect(matchesFilters(twenty, { areaMin: 20, areaMax: 20 })).toBe(true);
+    expect(matchesFilters(twenty, { areaMin: 21 })).toBe(false);
+    expect(matchesFilters(twenty, { areaMax: 19.5 })).toBe(false);
+  });
+
   it("un terreno de solo venta no cuela en un tramo «hasta $X»", () => {
     // Lleva `pricePerMonth: 0`, que antes pasaba cualquier máximo.
     const forSale = land({ operation: "venta", priceRule: { currency: "USD", pricePerMonth: 0 } } as Partial<ILand>);

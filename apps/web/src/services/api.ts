@@ -99,6 +99,9 @@ export interface CatalogFilters {
   /** "alquiler" | "venta"; «ambas» satisface a las dos. */
   operation?: string;
   priceMax?: number;
+  /** Hectáreas. */
+  areaMin?: number;
+  areaMax?: number;
   availableFrom?: string;
   sort?: string;
   order?: "asc" | "desc";
@@ -127,6 +130,8 @@ function catalogParams(filters: CatalogFilters): URLSearchParams {
   if (filters.q) params.set("q", filters.q);
   if (filters.operation) params.set("operation", filters.operation);
   if (filters.priceMax) params.set("priceMax", String(filters.priceMax));
+  if (filters.areaMin !== undefined) params.set("areaMin", String(filters.areaMin));
+  if (filters.areaMax !== undefined) params.set("areaMax", String(filters.areaMax));
   if (filters.availableFrom) params.set("availableFrom", filters.availableFrom);
   if (filters.sort) params.set("sort", filters.sort);
   if (filters.order) params.set("order", filters.order);
@@ -166,7 +171,7 @@ export const searchLands = async (filters: CatalogFilters = {}): Promise<LandsPa
   };
 };
 
-/** GET /api/v1/lands — listado con filtros (use, province, district, priceMax, availableFrom, sort, order) */
+/** GET /api/v1/lands — listado con filtros (use, province, district, priceMax, areaMin, areaMax, availableFrom, sort, order) */
 export const listLands = async (filters: CatalogFilters = {}): Promise<LandDto[]> =>
   (await searchLands(filters)).items;
 

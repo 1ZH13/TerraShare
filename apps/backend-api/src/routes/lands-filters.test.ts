@@ -86,6 +86,24 @@ describe("GET /lands — filtros en el servidor", () => {
     expect(dates).toEqual([...dates].sort((a, b) => b - a));
   });
 
+  it("filtra por rango de área, con los extremos incluidos", async () => {
+    await Land.updateOne({ id: "lf_venta" }, { area: 7000.5 });
+    await Land.updateOne({ id: "lf_ambas" }, { area: 8000 });
+    const areaIds = async (params: string) =>
+      ids((await requestJson(`/api/v1/lands?pageSize=100&${params}`)).payload).sort();
+    expect(await areaIds("areaMin=7000.5")).toEqual(["lf_ambas", "lf_venta"]);
+    expect(await areaIds("areaMin=7000&areaMax=7999")).toEqual(["lf_venta"]);
+    expect(await areaIds("areaMax=7999")).not.toContain("lf_ambas");
+  });
+
+  it("rechaza un rango de área que no tiene sentido", async () => {
+    for (const [params, field] of [["areaMin=60&areaMax=20", "areaMin"], ["areaMin=-1", "areaMin"], ["areaMax=mucho", "areaMax"]]) {
+      const { response, payload } = await requestJson(`/api/v1/lands?${params}`);
+      expect(response.status).toBe(400);
+      expect(payload.error.details[0].field).toBe(field);
+    }
+  });
+
   it("filtra por distrito, también sin tildes", async () => {
     const { payload } = await requestJson("/api/v1/lands?district=penonome&pageSize=100");
     expect(ids(payload)).toContain("lf_alquiler");

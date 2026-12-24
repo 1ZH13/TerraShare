@@ -11,6 +11,8 @@ export function buildLandQuery(params: {
   operation?: string;
   priceMin?: number;
   priceMax?: number;
+  areaMin?: number;
+  areaMax?: number;
   availableFrom?: string;
   availableTo?: string;
   q?: string;
@@ -54,6 +56,13 @@ export function buildLandQuery(params: {
     // *y* un máximo mensual, la intersección queda vacía — que es la respuesta
     // honesta: una venta no tiene renta con la que comparar.
     operations = operations.filter((op) => op !== "venta");
+  }
+
+  if (params.areaMin !== undefined || params.areaMax !== undefined) {
+    query.area = {
+      ...(params.areaMin !== undefined ? { $gte: params.areaMin } : {}),
+      ...(params.areaMax !== undefined ? { $lte: params.areaMax } : {}),
+    };
   }
 
   if (operations.length !== ALL_OPERATIONS.length) {
