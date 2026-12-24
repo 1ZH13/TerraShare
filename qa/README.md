@@ -90,6 +90,7 @@ Necesita Java 21 y `JAVA_HOME`; Maven se descarga solo la primera vez. El inform
 `qa/karate/target/karate-reports/karate-summary.html`.
 
 - `alquiler`: el alquiler completo, fechas que se pisan, rechazo y cancelación.
+- `catalogo`: el filtro por área.
 - `permisos`: qué recibe cada una de las seis personas ante cada recurso.
 - `comun`: pasos que reutilizan los demás. Cada escenario crea su terreno, así que se
   ejecutan en paralelo y se pueden repetir sin reiniciar.

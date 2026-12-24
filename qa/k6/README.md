@@ -29,9 +29,9 @@ Salen de medir en este portátil (8 núcleos lógicos, 4 GB para Docker), con el
 
 | Medida base | Mediana | p95 |
 |---|---|---|
-| Humo | 11 ms | 37 ms |
-| Normal, 6 veces | 6–12 ms | 23–253 ms |
-| Pico, 3 veces | 9–13 ms | 50–340 ms |
+| Humo, 3 veces | 8–11 ms | 34–37 ms |
+| Normal, 7 veces | 6–12 ms | 23–253 ms |
+| Pico, 4 veces | 9–13 ms | 50–424 ms |
 
 La mediana apenas cambia entre ejecuciones y es la que delata una regresión. El p95 depende de
 pausas de uno o dos segundos del propio equipo, así que su umbral deja más margen. Son límites para
@@ -41,6 +41,7 @@ comparar versiones en esta máquina, no una promesa de rendimiento en un servido
 
 El catálogo leía todos los terrenos publicados en cada visita para ordenarlos y quedarse con 12.
 Ahora ordena y pagina MongoDB, con un índice por estado y fecha y otro por estado y provincia.
+El filtro por área tiene el suyo: contar los resultados bajó de 18 a 3 ms.
 
 | Con unos 5 000 terrenos | Antes | Después |
 |---|---|---|
