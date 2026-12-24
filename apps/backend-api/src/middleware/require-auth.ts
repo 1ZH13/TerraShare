@@ -44,8 +44,15 @@ export async function ensureUserInMongo(user: AuthContextUser): Promise<void> {
     // Mongo es la fuente de verdad de esos campos; solo rellenamos los ausentes en
     // memoria, sin pisar `fullName`/`email` que sí vienen frescos de Clerk.
     const persisted = await User.findOne({ clerkUserId: user.clerkUserId })
-      .select("profile status")
+      .select("profile status deletedAt")
       .lean();
+    // Una cuenta eliminada no vuelve a memoria ni recupera el acceso, aunque su
+    // token siga siendo válido unos segundos.
+    if (persisted?.deletedAt) {
+      getStore().users.delete(user.id);
+      user.status = "blocked";
+      return;
+    }
     // El bloqueo de un admin vive en Mongo; el store en memoria se vacía en cada
     // reinicio y sin esto el usuario bloqueado recuperaba el acceso.
     if (persisted?.status === "blocked") user.status = "blocked";
@@ -74,6 +81,11 @@ export async function ensureUserInMongo(user: AuthContextUser): Promise<void> {
   } catch {
     // No romper la auth si Mongo falla; se reintenta en la próxima petición.
   }
+}
+
+/** Obliga a volver a consultar Mongo en la próxima petición de esa cuenta. */
+export function forgetSyncedUser(clerkUserId: string): void {
+  mongoSyncedUsers.delete(clerkUserId);
 }
 
 /** Limpia la caché de sincronización a Mongo (solo para tests). */
@@ -142,7 +154,7 @@ async function loadDevUser(id: string): Promise<void> {
   const { users } = getStore();
   if (users.has(id)) return;
   const saved = await User.findOne({ clerkUserId: id })
-    .select("email role status profile")
+    .select("email role status profile deletedAt")
     .lean()
     .catch(() => null);
   if (!saved || users.has(id)) return;
@@ -151,7 +163,7 @@ async function loadDevUser(id: string): Promise<void> {
     clerkUserId: id,
     email: saved.email,
     role: saved.role === "admin" ? "admin" : "user",
-    status: saved.status === "blocked" ? "blocked" : "active",
+    status: saved.status === "blocked" || saved.deletedAt ? "blocked" : "active",
     profile: { ...saved.profile } as AuthContextUser["profile"],
   });
 }

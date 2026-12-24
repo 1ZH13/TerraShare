@@ -1,6 +1,7 @@
 import { createClerkClient, type ClerkClient } from "@clerk/backend";
 
 import { env } from "../config/env";
+import { createSimulatedClerk } from "./clerk-simulated";
 
 /**
  * Perfil enriquecido que devuelve la Clerk Backend API.
@@ -36,6 +37,10 @@ let testClient: ClerkClient | undefined;
 function getClient(): ClerkClient | undefined {
   if (testClient) {
     return testClient;
+  }
+  if (env.clerkSimulated) {
+    client ??= createSimulatedClerk();
+    return client;
   }
   if (!env.clerkBackendConfigured || !env.clerkSecretKey) {
     return undefined;
@@ -93,6 +98,35 @@ export async function getClerkUserProfile(
     // No cacheamos los fallos: puede ser transitorio y no queremos quemar 5 min.
     return null;
   }
+}
+
+const isNotFound = (error: unknown) => (error as { status?: number } | null)?.status === 404;
+
+/** ¿Confirma Clerk que la cuenta no existe? Ante la duda, `false`. */
+export async function clerkUserIsGone(userId: string): Promise<boolean> {
+  try {
+    await getClient()?.users.getUser(userId);
+    return false;
+  } catch (error) {
+    return isNotFound(error);
+  }
+}
+
+/** Borra la cuenta en Clerk. Devuelve `true` solo si consta que ya no existe. */
+export async function deleteClerkUser(userId: string): Promise<boolean> {
+  const clerk = getClient();
+  if (!clerk) return false;
+  try {
+    await clerk.users.deleteUser(userId);
+  } catch (error) {
+    // Un corte de red no dice si llegó a borrarse: se pregunta.
+    if (!isNotFound(error) && !(await clerkUserIsGone(userId))) {
+      console.error("[clerk] No se pudo eliminar la cuenta:", error);
+      return false;
+    }
+  }
+  cache.delete(userId);
+  return true;
 }
 
 /** Limpia la caché en memoria (solo para tests). */

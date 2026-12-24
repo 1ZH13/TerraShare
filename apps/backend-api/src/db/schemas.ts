@@ -39,6 +39,8 @@ export interface IUser extends Document {
   };
   /** Identidad verificada por TerraShare. Alimenta el banner de confianza. */
   verified?: boolean;
+  /** Borrado empezado y sin terminar. */
+  deletionRequestedAt?: Date;
   deletedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -281,6 +283,7 @@ const UserSchema = new Schema<IUser>({
     showPhone: Boolean,
   },
   verified: { type: Boolean, default: false },
+  deletionRequestedAt: Date,
   deletedAt: { type: Date, default: null },
 }, { timestamps: true });
 

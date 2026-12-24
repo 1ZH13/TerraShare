@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
 import { Land, User } from "../db/schemas";
+import { __setClerkClientForTests } from "../lib/clerk-backend";
+import { createSimulatedClerk } from "../lib/clerk-simulated";
 import { requestJson } from "../lib/http-test-utils";
 import { getStore } from "../store/in-memory-db";
 
@@ -16,6 +18,7 @@ const clean = async () => {
 };
 
 beforeEach(async () => {
+  __setClerkClientForTests(createSimulatedClerk());
   await clean();
   await User.create({
     clerkUserId: ID, email: "persona@example.com", role: "user", status: "active",
@@ -26,7 +29,10 @@ beforeEach(async () => {
     { id: "privacy_other_land", ownerId: OTHER, title: "Finca ajena", status: "active", deletedAt: null },
   ] as never);
 });
-afterEach(clean);
+afterEach(async () => {
+  __setClerkClientForTests(undefined);
+  await clean();
+});
 
 describe("privacidad de la cuenta", () => {
   it("exporta los datos propios", async () => {

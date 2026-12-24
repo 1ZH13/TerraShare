@@ -9,6 +9,7 @@
 export interface SecurityConfig {
   isProduction: boolean;
   allowDevAuthBypass: boolean;
+  clerkSimulated?: boolean;
   corsAllowedOrigins: string[];
   stripeConfigured: boolean;
   webhookSecretConfigured: boolean;
@@ -39,6 +40,11 @@ export function checkProductionSecurity(config: SecurityConfig): SecurityCheckRe
     fatal.push(
       "ALLOW_DEV_AUTH_BYPASS está activo en producción: deshabilítalo (ALLOW_DEV_AUTH_BYPASS=false).",
     );
+  }
+
+  // Con Clerk simulado, eliminar una cuenta no la borraría de verdad.
+  if (config.clerkSimulated) {
+    fatal.push("CLERK_SIMULATED está activo en producción: quítalo.");
   }
 
   // G-1: sin allowlist de CORS, el navegador no podrá llamar a la API (o se
