@@ -66,6 +66,15 @@ describe("límite de peticiones por minuto", () => {
     expect(limits).toEqual(["2:false", "2:false", "2:true"]);
   });
 
+  it("terrenos y favoritos usan el mismo límite por usuario", async () => {
+    process.env.RATE_LIMIT_USER_PER_MINUTE = "7";
+    const app = createApp();
+    for (const path of ["/api/v1/lands/me", "/api/v1/users/me/favorites"]) {
+      const res = await app.request(path, { headers: { "x-dev-user-id": "limite_rutas" } });
+      expect(res.headers.get("X-RateLimit-Limit")).toBe("7");
+    }
+  });
+
   it("rechaza valores que desactivarían el límite", () => {
     const base = { MONGODB_URI: "mongodb://x", CLERK_JWKS_URL: "https://x.test/jwks", CLERK_ISSUER: "https://x.test" };
     for (const value of ["0", "-1", "abc", "1.5"]) {

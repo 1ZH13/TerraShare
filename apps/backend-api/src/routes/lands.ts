@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { CreateLandSchema, UpdateLandSchema, UpdateLandStatusSchema } from "@terrashare/shared";
 
 import { failure, success } from "../lib/api-response";
+import { env } from "../config/env";
 import { validateBody } from "../lib/validate";
 import { canMutateLand, canReadLand } from "../lib/auth-helpers";
 import { getNumericQuery, getOptionalNumericQuery } from "../lib/request-utils";
@@ -138,7 +139,7 @@ landRoutes.get("/lands/facets", async (c) => {
 
 // Must be registered before "/lands/:landId"; otherwise "me" is captured as a
 // landId and this route becomes unreachable (404).
-landRoutes.get("/lands/me", requireAuth, rateLimitByUser(200), async (c) => {
+landRoutes.get("/lands/me", requireAuth, rateLimitByUser(() => env.rateLimitPerUser), async (c) => {
   const authUser = c.get("authUser");
   // Excluye terrenos con borrado lógico (soft-delete). `deletedAt: null`
   // en MongoDB también coincide con documentos que no tienen el campo (antiguos).
@@ -165,7 +166,7 @@ landRoutes.get("/lands/:landId", async (c) => {
   return success(c, land);
 });
 
-landRoutes.post("/lands", requireAuth, rateLimitByUser(200), async (c) => {
+landRoutes.post("/lands", requireAuth, rateLimitByUser(() => env.rateLimitPerUser), async (c) => {
   const authUser = c.get("authUser");
 
   const parsed = await validateBody(c, CreateLandSchema);
@@ -231,7 +232,7 @@ landRoutes.get("/lands/:landId/photos/:fileId", async (c) => {
 });
 
 /** Sube una foto (multipart, campo `file`) a un terreno del que se es dueño. */
-landRoutes.post("/lands/:landId/photos", requireAuth, rateLimitByUser(200), async (c) => {
+landRoutes.post("/lands/:landId/photos", requireAuth, rateLimitByUser(() => env.rateLimitPerUser), async (c) => {
   const authUser = c.get("authUser");
   const landId = c.req.param("landId");
 
@@ -289,7 +290,7 @@ landRoutes.post("/lands/:landId/photos", requireAuth, rateLimitByUser(200), asyn
 });
 
 /** Elimina una foto de un terreno del que se es dueño. */
-landRoutes.delete("/lands/:landId/photos/:fileId", requireAuth, rateLimitByUser(200), async (c) => {
+landRoutes.delete("/lands/:landId/photos/:fileId", requireAuth, rateLimitByUser(() => env.rateLimitPerUser), async (c) => {
   const authUser = c.get("authUser");
   const landId = c.req.param("landId");
   const fileId = c.req.param("fileId");
@@ -321,7 +322,7 @@ landRoutes.delete("/lands/:landId/photos/:fileId", requireAuth, rateLimitByUser(
   return success(c, { photos });
 });
 
-landRoutes.patch("/lands/:landId", requireAuth, rateLimitByUser(200), async (c) => {
+landRoutes.patch("/lands/:landId", requireAuth, rateLimitByUser(() => env.rateLimitPerUser), async (c) => {
   const authUser = c.get("authUser");
   const landId = c.req.param("landId");
 
@@ -364,7 +365,7 @@ landRoutes.patch("/lands/:landId", requireAuth, rateLimitByUser(200), async (c) 
   return success(c, updated);
 });
 
-landRoutes.patch("/lands/:landId/status", requireAuth, rateLimitByUser(200), async (c) => {
+landRoutes.patch("/lands/:landId/status", requireAuth, rateLimitByUser(() => env.rateLimitPerUser), async (c) => {
   const authUser = c.get("authUser");
   const landId = c.req.param("landId");
 
@@ -388,7 +389,7 @@ landRoutes.patch("/lands/:landId/status", requireAuth, rateLimitByUser(200), asy
   return success(c, updated);
 });
 
-landRoutes.delete("/lands/:landId", requireAuth, rateLimitByUser(200), async (c) => {
+landRoutes.delete("/lands/:landId", requireAuth, rateLimitByUser(() => env.rateLimitPerUser), async (c) => {
   const authUser = c.get("authUser");
   const landId = c.req.param("landId");
 
