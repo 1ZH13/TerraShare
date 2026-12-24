@@ -43,6 +43,7 @@ apps/
 packages/
   shared/        DTOs y tipos compartidos
 docs/            Documentación del proyecto
+qa/              Entorno, casos y pruebas de QA
 ```
 
 ---
@@ -84,6 +85,21 @@ Los correos y contraseñas quedan en `credenciales-locales.md`, que git ignora.
 El panel `/dashboard/admin` está protegido por rol. Un usuario es admin cuando su `publicMetadata.role` en Clerk es `"admin"`. Con `NODE_ENV=production` (el caso de Docker), `/admin/*` exige además **2FA** (`REQUIRE_ADMIN_MFA`), configurable desde la propia página de Seguridad del panel.
 
 > Cómo conceder el rol, cómo llega al backend y el detalle de la 2FA: ver la sección ampliada más abajo.
+
+## 🧪 QA
+
+| Nivel | Herramienta | Dónde se ejecuta |
+|---|---|---|
+| Unitarias y API | Bun | Local y GitHub Actions |
+| Navegador | Playwright | Local y GitHub Actions |
+| Colección de API | Postman y Newman | Local y GitHub Actions |
+| Flujos y permisos por API | Karate | Local |
+| Aceptación | Selenium, Serenity BDD y Screenplay | Local |
+| Carga | k6 | Local |
+
+Las pruebas usan un entorno aislado con datos fijos: `bun run qa:up`. Qué se cubre, qué no y los
+defectos hallados están en el [informe final](qa/informes/informe-final.md) y la
+[matriz de trazabilidad](qa/plan/matriz.md).
 
 ## 📚 Documentación
 

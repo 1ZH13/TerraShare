@@ -15,6 +15,10 @@ Requisitos: Docker en marcha, Node y las claves de Clerk en `.env` (ver `.env.ex
 | `bun run qa:postman` | Colección de Postman con Newman |
 | `bun run qa:karate` | Flujos de alquiler y permisos por API con Karate |
 | `bun run qa:selenium` | Recorridos en Edge con Selenium, Serenity BDD y Screenplay |
+| `bun run qa:k6` | Carga sobre el catálogo con k6 ([detalle](k6/README.md)) |
+| `bun run qa:matriz` | Comprueba los enlaces y requisitos de la matriz |
+
+Lanza las pruebas de una en una: comparten las mismas personas y se estorbarían.
 
 | Servicio | Dirección |
 |---|---|
@@ -132,3 +136,4 @@ No uses clases CSS ni textos como selector cuando exista un `data-testid`.
 - [Casos](plan/casos.md)
 - [Matriz de trazabilidad](plan/matriz.md)
 - [Defectos](plan/defectos.md)
+- [Informe final](informes/informe-final.md)

@@ -19,6 +19,8 @@ Hallados el 24 de diciembre de 2026 al preparar el entorno de QA y las pruebas d
 | DEF-13 | Terrenos y favoritos ignoran el límite de peticiones configurado | Baja | Corregido |
 | DEF-14 | El administrador no puede bloquear a nadie desde el panel | Alta | Corregido |
 | DEF-15 | Con 6 o más pendientes, la solicitud desaparece al responderla | Baja | Corregido |
+| DEF-16 | El catálogo se vuelve muy lento con miles de terrenos | Media | Corregido |
+| DEF-17 | Falta el filtro por área que pide el PRD | Baja | Abierto |
 
 ## DEF-01. Solicitudes nuevas fuera de la vista
 
@@ -138,3 +140,18 @@ También ocurría en la disponibilidad del terreno. **Prueba:** `calendar-day.te
 **Esperado:** la tarjeta muestra «Aprobada». **Pasaba:** desaparecía, porque el inicio solo
 enseñaba las pendientes cuando eran 6 o más. Al interesado le ocurría igual al cancelar.
 **Prueba:** `visible-requests.test.ts` y ALQ-02.
+
+## DEF-16. Catálogo lento
+
+1. Tener unos 5 000 terrenos publicados.
+2. Abrir el catálogo con 30 visitas por segundo.
+
+**Esperado:** responde en menos de medio segundo. **Pasaba:** la mediana era de 3,2 s porque leía
+todos los terrenos en cada visita. **Prueba:** `qa:k6` y `lands-filters.test.ts`.
+
+## DEF-17. Sin filtro por área
+
+1. Abrir los filtros del catálogo.
+
+**Esperado:** filtrar por un rango de área (CAT-05). **Pasa:** no existe ni en la web ni en la
+API; solo se puede ordenar por área. Sigue abierto: es una función nueva, no un arreglo.
