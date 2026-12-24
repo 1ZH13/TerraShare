@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { useAuth, useUser } from "@clerk/clerk-react";
+import { useAuth, useClerk } from "@clerk/clerk-react";
 import { useTranslation } from "react-i18next";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
 
 export default function PrivacyPage() {
-  const { user } = useUser();
   const { getToken } = useAuth();
+  const { signOut } = useClerk();
   const { t } = useTranslation();
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -48,11 +48,13 @@ export default function PrivacyPage() {
         headers,
       });
       if (res.ok) {
-        setMsg("Cuenta anonimizada correctamente");
-        setConfirmDelete(false);
-      } else {
-        setMsg("Error al eliminar cuenta");
+        // La cuenta ya no existe: la sesión tampoco sirve, aunque cerrarla falle.
+        await signOut().catch(() => {});
+        window.location.assign("/");
+        return;
       }
+      const body = await res.json().catch(() => null);
+      setMsg(body?.error?.message ?? "Error al eliminar cuenta");
     } catch {
       setMsg("Error al eliminar cuenta");
     } finally {
@@ -105,6 +107,10 @@ export default function PrivacyPage() {
             {t("privacy.delete_button")}
           </button>
         ) : (
+          <>
+          <p data-testid="privacy-delete-warning" style={{ margin: "0 0 1rem", fontWeight: 600 }}>
+            {t("privacy.delete_warning")}
+          </p>
           <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
             <span style={{ fontWeight: 600 }}>¿Estás seguro?</span>
             <button data-testid="privacy-delete-cancel-button" className="btn btn-ghost" onClick={() => setConfirmDelete(false)} disabled={deleting}>
@@ -114,11 +120,12 @@ export default function PrivacyPage() {
               {deleting ? "Eliminando..." : "Sí, eliminar"}
             </button>
           </div>
+          </>
         )}
       </div>
 
       {msg && (
-        <div className="glass-panel" style={{ marginTop: "1rem" }}>
+        <div className="glass-panel" role="status" data-testid="privacy-message" style={{ marginTop: "1rem" }}>
           <p>{msg}</p>
         </div>
       )}

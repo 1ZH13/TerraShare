@@ -20,6 +20,7 @@
     "export_button": "Export data",
     "delete_title": "Delete my account",
     "delete_desc": "Permanently delete your account. Your personal data will be anonymized.",
+    "delete_warning": "This is permanent: you will not be able to sign in or recover the account, and your listings will be removed.",
     "delete_button": "Delete account",
     "retention_title": "Data retention"
   }
