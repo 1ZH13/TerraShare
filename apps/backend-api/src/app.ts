@@ -30,7 +30,7 @@ import { reviewRoutes } from "./routes/reviews";
 import { savedSearchRoutes } from "./routes/saved-searches";
 import { visitRoutes } from "./routes/visits";
 import type { AppEnv } from "./types";
-import { corsAllowHeaders, resolveCorsOrigin } from "./config/env";
+import { corsAllowHeaders, env, resolveCorsOrigin } from "./config/env";
 
 export function createApp() {
   const app = new Hono<AppEnv>();
@@ -52,15 +52,15 @@ export function createApp() {
   app.use("*", requestIdMiddleware);
   app.use("*", loggerMiddleware);
   app.use("*", metricsMiddleware);
-  app.use("/api/v1/*", rateLimitByIP(100));
+  app.use("/api/v1/*", rateLimitByIP(env.rateLimitPerIp));
   // `/x/*` cubre también `/x`; `/x*` no es un comodín en Hono y no casaba nunca.
-  app.use("/api/v1/rental-requests/*", requireAuth, rateLimitByUser(200));
-  app.use("/api/v1/contracts/*", requireAuth, rateLimitByUser(200));
-  app.use("/api/v1/payments/*", requireAuth, rateLimitByUser(200));
-  app.use("/api/v1/chats/*", requireAuth, rateLimitByUser(200));
-  app.use("/api/v1/admin/*", requireAuth, rateLimitByUser(200));
-  app.use("/api/v1/analytics/*", requireAuth, rateLimitByUser(200));
-  app.use("/api/v1/reports/*", requireAuth, rateLimitByUser(200));
+  app.use("/api/v1/rental-requests/*", requireAuth, rateLimitByUser(env.rateLimitPerUser));
+  app.use("/api/v1/contracts/*", requireAuth, rateLimitByUser(env.rateLimitPerUser));
+  app.use("/api/v1/payments/*", requireAuth, rateLimitByUser(env.rateLimitPerUser));
+  app.use("/api/v1/chats/*", requireAuth, rateLimitByUser(env.rateLimitPerUser));
+  app.use("/api/v1/admin/*", requireAuth, rateLimitByUser(env.rateLimitPerUser));
+  app.use("/api/v1/analytics/*", requireAuth, rateLimitByUser(env.rateLimitPerUser));
+  app.use("/api/v1/reports/*", requireAuth, rateLimitByUser(env.rateLimitPerUser));
 
   app.get("/", (c) => {
     return c.json({

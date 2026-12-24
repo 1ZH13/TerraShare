@@ -22,6 +22,9 @@ export const envSchema = z.object({
   // pueda iniciar aunque los respaldos no estén configurados todavía.
   BACKUP_ENCRYPTION_KEY: z.string().optional(),
   BACKUP_DIR: z.string().optional(),
+  // Peticiones por minuto. Las pruebas de carga las suben en su entorno.
+  RATE_LIMIT_IP_PER_MINUTE: z.coerce.number().int().positive().default(100),
+  RATE_LIMIT_USER_PER_MINUTE: z.coerce.number().int().positive().default(200),
 });
 
 const parsed = envSchema.parse(process.env);
@@ -85,6 +88,14 @@ export const env = {
   get allowAutoSeed() {
     const fallback = process.env.NODE_ENV === "production" ? "false" : "true";
     return (process.env.ALLOW_AUTO_SEED ?? fallback) === "true";
+  },
+  /** Peticiones por minuto que admite cada IP. */
+  get rateLimitPerIp(): number {
+    return envSchema.shape.RATE_LIMIT_IP_PER_MINUTE.parse(process.env.RATE_LIMIT_IP_PER_MINUTE);
+  },
+  /** Peticiones por minuto que admite cada usuario en las rutas privadas. */
+  get rateLimitPerUser(): number {
+    return envSchema.shape.RATE_LIMIT_USER_PER_MINUTE.parse(process.env.RATE_LIMIT_USER_PER_MINUTE);
   },
   get isProduction() {
     return process.env.NODE_ENV === "production";

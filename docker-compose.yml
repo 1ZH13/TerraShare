@@ -23,6 +23,8 @@ services:
       - WHATSAPP_CONTACT_ENABLED=${WHATSAPP_CONTACT_ENABLED:-false}
       - BACKUP_ENCRYPTION_KEY=${BACKUP_ENCRYPTION_KEY:-}
       - BACKUP_DIR=/data/backups
+      - RATE_LIMIT_IP_PER_MINUTE=${RATE_LIMIT_IP_PER_MINUTE:-100}
+      - RATE_LIMIT_USER_PER_MINUTE=${RATE_LIMIT_USER_PER_MINUTE:-200}
       # Ids de las cuentas de prueba para `seed:demo`; vacíos, usa ids ficticios.
       - SEED_ADMIN_CLERK_ID=${SEED_ADMIN_CLERK_ID:-}
       - SEED_MAIN_CLERK_ID=${SEED_MAIN_CLERK_ID:-}
