@@ -72,8 +72,23 @@ QA_RATE_LIMIT_IP_PER_MINUTE=100 bun run qa:reset
 ## Pagos
 
 El entorno no lleva claves de Stripe. Se puede simular el resultado de un pago con
-`POST /webhooks/stripe` sin firma, que solo se acepta fuera de producción. El pago con
-tarjeta se prueba aparte, con una cuenta de Stripe en modo de prueba.
+`POST /webhooks/stripe` sin firma, que solo se acepta fuera de producción.
+
+El pago con tarjeta se prueba aparte, contra Stripe en modo de prueba:
+
+```sh
+bun run qa:pago
+```
+
+- Necesita Stripe CLI y, en el `.env` de la raíz, `STRIPE_SECRET_KEY` y
+  `VITE_STRIPE_PUBLISHABLE_KEY`. No hace falta iniciar sesión en Stripe CLI.
+- Solo acepta claves `sk_test_` y `pk_test_` de la cuenta de TerraShare. Sin ellas avisa de
+  que **no se ejecutó** y termina con error (código 2).
+- Reinicia los datos de QA y, al acabar, vuelve a dejar QA sin claves de Stripe. Si se
+  interrumpe, ejecuta `bun run qa:up`.
+- Cada pasada crea 3 cobros de prueba y 1 reembolso, y tarda unos 3 minutos. No reintenta.
+- Los avisos los envía Stripe de verdad. La prueba puede retenerlos para entregarlos tarde
+  o repetidos.
 
 ## Postman
 

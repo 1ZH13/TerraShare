@@ -6,8 +6,8 @@ y las [historias de usuario](../../docs/historias-usuario/index.html). Los resul
 
 | Estado | Filas | Significado |
 |---|---|---|
-| Cubierto | 106 | Una prueba automática comprueba el resultado esperado |
-| Parcial | 16 | Se comprueba una parte; se indica cuál falta |
+| Cubierto | 109 | Una prueba automática comprueba el resultado esperado |
+| Parcial | 15 | Se comprueba una parte; se indica cuál falta |
 | Sin prueba | 6 | Existe en la aplicación, sin prueba automática |
 | No implementado | 1 | La aplicación no lo tiene |
 | Fuera de alcance | 1 | No aplica a este proyecto |
@@ -41,10 +41,12 @@ Cada caso está descrito en [casos de prueba](casos.md).
 | HU-17, RN-03 | PER-05 | [api/authorization](../../apps/backend-api/src/routes/authorization.test.ts), [karate/roles](../karate/src/test/resources/permisos/roles.feature) | Cubierto | Pasa |
 | HU-10, HU-12 | PER-06 | [api/authorization](../../apps/backend-api/src/routes/authorization.test.ts), [karate/roles](../karate/src/test/resources/permisos/roles.feature) | Cubierto | Pasa |
 | HU-29, ADMIN-02 | PER-07 | [api/hardening](../../apps/backend-api/src/routes/hardening.test.ts), Postman 13, [selenium/AccesoTest](../selenium/src/test/java/terrashare/objetivos/AccesoTest.java) | Cubierto | Pasa |
-| HU-23, PAY-01, PAY-05 | PAG-01 | [api/payments](../../apps/backend-api/src/routes/payments.test.ts) | Parcial: el pago con tarjeta solo se ha probado a mano | Pasa |
-| HU-24, HU-42 | PAG-02 | [api/payments](../../apps/backend-api/src/routes/payments.test.ts), Postman 06 | Cubierto | Pasa |
+| HU-23, PAY-01, PAY-05 | PAG-01 | [pago/tarjeta](../../apps/web/tests/pago/tarjeta.spec.js), [api/payments](../../apps/backend-api/src/routes/payments.test.ts) | Cubierto con Stripe en modo de prueba | Pasa |
+| HU-23 | PAG-07 | [pago/tarjeta](../../apps/web/tests/pago/tarjeta.spec.js) | Cubierto con Stripe en modo de prueba | Pasa |
+| HU-24 | PAG-08 | [pago/tarjeta](../../apps/web/tests/pago/tarjeta.spec.js) | Cubierto con Stripe en modo de prueba | Pasa |
+| HU-24, HU-42 | PAG-02 | [pago/tarjeta](../../apps/web/tests/pago/tarjeta.spec.js), [api/payments](../../apps/backend-api/src/routes/payments.test.ts), Postman 06 | Cubierto | Pasa |
 | HU-42 | PAG-03 | [api/payments-open-intent](../../apps/backend-api/src/routes/payments-open-intent.test.ts) | Cubierto | Pasa |
-| HU-43 | PAG-04 | [api/payments](../../apps/backend-api/src/routes/payments.test.ts) | Cubierto | Pasa |
+| HU-43 | PAG-04 | [pago/tarjeta](../../apps/web/tests/pago/tarjeta.spec.js), [api/payments](../../apps/backend-api/src/routes/payments.test.ts) | Cubierto | Pasa |
 | HU-33 | PAG-05 | [api/payments](../../apps/backend-api/src/routes/payments.test.ts) | Cubierto | Pasa |
 | HU-43 | PAG-06 | [api/payments](../../apps/backend-api/src/routes/payments.test.ts) | Cubierto | Pasa |
 | HU-28, CHAT-03 | PRI-01 | [api/user-preferences](../../apps/backend-api/src/routes/user-preferences.test.ts) | Cubierto | Pasa |

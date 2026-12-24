@@ -1,0 +1,12 @@
+# Añade a QA las claves de prueba de Stripe. Solo lo usa `bun run qa:pago`.
+services:
+  qa-api:
+    environment:
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:?Usa «bun run qa:pago»}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?Usa «bun run qa:pago»}
+
+  qa-web:
+    build:
+      args:
+        VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY:?Usa «bun run qa:pago»}
+    image: terrashare-qa-web-pago

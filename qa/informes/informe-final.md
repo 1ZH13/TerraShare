@@ -1,8 +1,8 @@
 # Informe final de QA
 
 Ronda del 24 de diciembre de 2026, en local. Los flujos críticos de TerraShare (alquiler, permisos,
-pagos y privacidad) tienen prueba automática y pasan, salvo escribir la contraseña y pagar con
-tarjeta, que solo se cubren en parte. Se hallaron 17 defectos y todos están
+pagos y privacidad) tienen prueba automática y pasan, salvo escribir la contraseña, que solo se
+cubre en parte. Se hallaron 17 defectos y todos están
 corregidos. No se han probado un cobro real ni un entorno de producción.
 
 ## Resultados
@@ -20,6 +20,7 @@ Pasada completa desde `qa:reset`, con el entorno reconstruido:
 | Postman | Todos los grupos de la API | 105 peticiones, 307 comprobaciones |
 | Karate | Alquiler, permisos y filtro por área | 61 de 61 |
 | Selenium y Screenplay | Recorridos en Edge | 8 de 8 |
+| Playwright, pago | Tarjeta aceptada, rechazada y con 3D Secure, en Stripe de prueba | 3 de 3, dos veces seguidas |
 | k6 | Catálogo con unos 5 000 terrenos | 3 cargas dentro de sus umbrales |
 
 Los tipos de la API, la web y el servidor MCP también compilan sin errores.
@@ -67,14 +68,14 @@ El detalle y los pasos están en [defectos](../plan/defectos.md).
 ## Cobertura
 
 La [matriz](../plan/matriz.md) recorre todos los requisitos del PRD y las 101 historias de usuario:
-106 filas cubiertas, 16 parciales, 6 sin prueba, 1 sin implementar y 1 fuera de alcance. «Cubierta»
+109 filas cubiertas, 15 parciales, 6 sin prueba, 1 sin implementar y 1 fuera de alcance. «Cubierta»
 significa que hay una prueba del resultado principal, no de todas las combinaciones.
 
 ## Riesgos y lo que no se ha cubierto
 
 | Riesgo | Por qué queda |
 |---|---|
-| Cobro con tarjeta | QA no lleva claves de Stripe; se probó a mano en modo de prueba. Nunca con dinero real |
+| Cobro con dinero real | `qa:pago` usa Stripe en modo de prueba, y solo en local |
 | Contraseña, segundo factor y recuperación | Los gestiona Clerk; las pruebas entran con un pase de un solo uso |
 | Borrado de cuentas en Clerk | Se prueba con un Clerk simulado |
 | Búsqueda por texto y por distancia con muchos datos | Siguen recorriendo muchos terrenos y no se midieron con carga |
@@ -90,6 +91,6 @@ una solicitud, alertas de operación, idiomas y recuperación de contraseña.
 
 | Criterio | Cumple |
 |---|---|
-| Los casos de prioridad alta tienen prueba automática y pasan | En parte: SES-01 y PAG-01 son parciales |
+| Los casos de prioridad alta tienen prueba automática y pasan | En parte: SES-01 es parcial |
 | Ningún defecto crítico o alto abierto | Sí |
 | Los defectos abiertos están anotados con su motivo | No queda ninguno abierto |

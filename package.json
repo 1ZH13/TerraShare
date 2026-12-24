@@ -25,6 +25,7 @@
     "qa:karate": "node qa/maven.mjs karate",
     "qa:selenium": "node qa/maven.mjs selenium",
     "qa:k6": "node qa/k6.mjs",
+    "qa:pago": "node qa/pago.mjs",
     "qa:matriz": "node qa/matriz.mjs"
   },
   "devDependencies": {
