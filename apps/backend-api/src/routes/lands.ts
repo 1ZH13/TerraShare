@@ -75,16 +75,33 @@ landRoutes.get("/lands", async (c) => {
     q: c.req.query("q"),
   });
 
+  // Sin distancia, ordena y pagina la base: traer el catálogo entero en cada
+  // visita lo volvía más lento con cada terreno publicado.
+  if (lat === undefined || lng === undefined) {
+    const field = sort === "price" ? "priceRule.pricePerMonth" : sort;
+    const [docs, totalItems] = await Promise.all([
+      Land.find(query)
+        // `_id` desempata: sin él, un terreno podría repetirse en dos páginas.
+        .sort({ [field]: order === "asc" ? 1 : -1, _id: 1 })
+        .skip((page - 1) * pageSize)
+        .limit(pageSize)
+        .lean(),
+      Land.countDocuments(query),
+    ]);
+    return success(c, {
+      items: (docs as unknown as Record<string, unknown>[]).map((d) => clean<LandRecord>(d)!),
+      pagination: { page, pageSize, totalItems, totalPages: Math.max(1, Math.ceil(totalItems / pageSize)) },
+    });
+  }
+
   const docs = (await Land.find(query).lean()) as unknown as Record<string, unknown>[];
   let lands = docs.map((d) => clean<LandRecord>(d)!);
 
   // Filtro geográfico (haversine) en JS: el índice es plano, no 2dsphere.
-  if (lat !== undefined && lng !== undefined) {
-    lands = lands.filter((land) => {
-      if (land.location.lat === undefined || land.location.lng === undefined) return false;
-      return distanceKm(lat, lng, land.location.lat, land.location.lng) <= radius;
-    });
-  }
+  lands = lands.filter((land) => {
+    if (land.location.lat === undefined || land.location.lng === undefined) return false;
+    return distanceKm(lat, lng, land.location.lat, land.location.lng) <= radius;
+  });
 
   lands.sort((a, b) => {
     const left = sort === "price" ? a.priceRule.pricePerMonth : sort === "area" ? a.area : Date.parse(a.createdAt);

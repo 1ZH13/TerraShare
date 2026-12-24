@@ -26,6 +26,8 @@ jobs:
         run: cd ../../packages/shared && bun install --frozen-lockfile
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
+      - name: Comprobar la matriz de pruebas
+        run: node ../../qa/matriz.mjs
 
   backend-tests:
     name: Backend Tests

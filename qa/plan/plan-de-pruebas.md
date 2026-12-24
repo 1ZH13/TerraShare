@@ -22,7 +22,7 @@ vea ni cambie lo que no le corresponde.
 | Ver datos de otra persona | Alto | Media | Casos PER y PRI |
 | Alquilar dos veces las mismas fechas | Alto | Media | ALQ-03 y ALQ-04 |
 | No enterarse de una solicitud | Medio | Media | ALQ-01, ALQ-02 y ALQ-07 |
-| Lentitud con muchos usuarios | Medio | Sin medir | Fase de k6 |
+| Lentitud con muchos usuarios | Medio | Media | Carga con k6 sobre 5 000 terrenos |
 
 ## Entornos
 
@@ -41,7 +41,7 @@ vea ni cambie lo que no le corresponde.
 | Colecciones de API | Postman y Newman | En uso |
 | Contratos y flujos de API | Karate | En uso |
 | Aceptación con Screenplay | Selenium y Serenity BDD | En uso |
-| Carga | k6 | Pendiente |
+| Carga | k6 | En uso |
 
 ## Criterios de entrada
 

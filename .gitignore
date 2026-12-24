@@ -55,5 +55,6 @@ pr_body*.md
 apps/web/src/routeTree.gen.ts
 
 # Informes de las pruebas de QA
-qa/informes/
+qa/informes/*
+!qa/informes/informe-final.md
 qa/*/target/
