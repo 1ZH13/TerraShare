@@ -30,7 +30,7 @@ que no se deduce del código; el detalle vive en los documentos enlazados.
 
 ## Pendiente
 
-- Sin probar: un pago real con Stripe. Hace falta `VITE_STRIPE_PUBLISHABLE_KEY`.
+- Sin probar: un cobro con dinero real. `bun run qa:pago` usa Stripe en modo de prueba.
 - `BACKUP_ENCRYPTION_KEY` es opcional: sin ella no hay respaldos desde el panel.
 
 ## Trampas conocidas

@@ -53,6 +53,8 @@ La prueba de cada caso y su estado están en la [matriz](matriz.md).
 | PAG-04 | Alta | Reembolso total y parcial | El total cancela el contrato; el parcial no |
 | PAG-05 | Alta | Aviso de Stripe sin firma en producción | Se rechaza y queda registrado |
 | PAG-06 | Media | Descargar el recibo | Lo obtiene quien pagó |
+| PAG-07 | Alta | Pagar con una tarjeta rechazada y reintentar con otra | Explica el rechazo sin crear contrato; el reintento paga en el mismo intento |
+| PAG-08 | Alta | Cancelar 3D Secure, aceptarlo después y recibir tarde el aviso del fallo | Solo se cobra al aceptar, y el aviso tardío no deshace el pago |
 
 ## Privacidad
 

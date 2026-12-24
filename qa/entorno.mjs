@@ -32,7 +32,7 @@ const actions = {
   reset: seed,
   down() {
     compose("--profile", "seed", "down", "--volumes");
-    spawnSync("docker", ["image", "rm", "terrashare-qa-api", "terrashare-qa-web"], { stdio: "ignore" });
+    spawnSync("docker", ["image", "rm", "terrashare-qa-api", "terrashare-qa-web", "terrashare-qa-web-pago"], { stdio: "ignore" });
   },
 };
 
