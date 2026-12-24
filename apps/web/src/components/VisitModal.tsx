@@ -1,3 +1,4 @@
+import { todayInPanama } from "@terrashare/shared";
 import { useState } from "react";
 import { CalendarClock } from "lucide-react";
 import { FIELD_STYLE, BUTTON_STYLE, PRIMARY_BUTTON_STYLE } from "./modal-styles";
@@ -10,7 +11,7 @@ interface VisitModalProps {
 
 /** Fecha mínima seleccionable: hoy (no tiene sentido proponer una visita pasada). */
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayInPanama();
 }
 
 /**
