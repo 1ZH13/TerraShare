@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { listPayments } from "./list-payments";
 
-describe("list_payments tool (HU-81)", () => {
+describe("list_payments tool (HU-79)", () => {
   it("devuelve pagos del arrendatario", async () => {
     const result = await listPayments({
       actingUserId: "user_tenant_01",

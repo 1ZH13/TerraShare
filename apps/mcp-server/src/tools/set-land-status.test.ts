@@ -1,6 +1,7 @@
-import { describe, expect, it } from "bun:test";
+import { beforeEach, describe, expect, it } from "bun:test";
 
-import { Land } from "@backend/db/schemas";
+import mongoose from "@backend/db/mongoose";
+import { AuditEvent, Land, Notification, SavedSearch } from "@backend/db/schemas";
 import { deleteLand } from "./delete-land";
 import { ToolError } from "./define-tool";
 import { setLandStatus } from "./set-land-status";
@@ -120,5 +121,34 @@ describe("set_land_status tool (HU-67)", () => {
     expect(error).toBeInstanceOf(ToolError);
     expect((error as Error).message).toBe("Terreno no encontrado");
     expect(await Land.findOne({ id: "land_a" }).lean()).toEqual(before);
+  });
+});
+
+describe("set_land_status: auditoría y avisos, como en la API", () => {
+  beforeEach(async () => {
+    await SavedSearch.deleteMany({});
+    await mongoose.connection.db!.collection("savedsearches").insertMany([
+      { id: "ss_1", userId: "user_regular", name: "Terrenos en Panamá", filters: { province: "Panamá" } },
+    ]);
+  });
+
+  const alerts = () => Notification.countDocuments({ userId: "user_regular", type: "saved_search_match" });
+
+  it("registra quién cambió el estado y a cuál", async () => {
+    await setLandStatus({ landId: "land_a", status: "inactive", actingUserId: "user_admin", actingUserRole: "admin" });
+
+    const event = await AuditEvent.findOne({ entityId: "land_a", action: "status_changed" }).lean();
+    expect(event).toMatchObject({ entity: "land", actorId: "user_admin", actorRole: "admin", metadata: { status: "inactive" } });
+  });
+
+  it("al publicar avisa a quien guardó una búsqueda que coincide", async () => {
+    await setLandStatus({ landId: "land_inactive", status: "active", actingUserId: "user_seed" });
+    expect(await alerts()).toBe(1);
+  });
+
+  it("no repite el aviso si el terreno ya estaba publicado", async () => {
+    await setLandStatus({ landId: "land_inactive", status: "active", actingUserId: "user_seed" });
+    await setLandStatus({ landId: "land_inactive", status: "active", actingUserId: "user_seed" });
+    expect(await alerts()).toBe(1);
   });
 });

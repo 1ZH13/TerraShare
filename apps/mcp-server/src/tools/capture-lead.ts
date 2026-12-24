@@ -3,7 +3,7 @@ import { Lead } from "@backend/db/schemas";
 import { ToolError, type ToolDefinition } from "./define-tool";
 
 /**
- * Tool HU-88: Capturar lead. Registra un nuevo lead de interés en la
+ * Tool HU-86: Capturar lead. Registra un nuevo lead de interés en la
  * plataforma. Acceso público: cualquier usuario puede enviar sus datos.
  */
 

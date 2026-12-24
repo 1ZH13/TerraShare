@@ -8,10 +8,10 @@ import { getNumericQuery, getOptionalNumericQuery } from "../lib/request-utils";
 import { getOptionalAuthUser, requireAuth } from "../middleware/require-auth";
 import { rateLimitByUser } from "../middleware/rate-limit";
 import { createAuditEvent as createAudit } from "../store/audit";
-import { Land, type ILand } from "../db/schemas";
-import { matchSavedSearches } from "../lib/match-saved-searches";
+import { Land } from "../db/schemas";
+import { buildLandQuery } from "../lib/land-query";
+import { changeLandStatus } from "../lib/land-status";
 import { lacksMonthlyPrice, mergeLandUpdate } from "../lib/land-update";
-import { accentInsensitiveRegex } from "../lib/text-search";
 import {
   ALLOWED_CONTENT_TYPES,
   MAX_PHOTO_BYTES,
@@ -31,111 +31,6 @@ function clean<T>(doc: Record<string, unknown> | null | undefined): T | undefine
   if (!doc) return undefined;
   const { _id, __v, ...rest } = doc;
   return rest as T;
-}
-
-/**
- * Construye la query de Mongo con TODOS los filtros de catálogo (A-4): antes se
- * resolvían en JS sobre el resultado completo; ahora los resuelve la BD.
- */
-function buildLandQuery(params: {
-  use?: string;
-  province?: string;
-  district?: string;
-  operation?: string;
-  priceMin?: number;
-  priceMax?: number;
-  availableFrom?: string;
-  availableTo?: string;
-  q?: string;
-}): Record<string, unknown> {
-  const query: Record<string, unknown> = { status: "active" };
-
-  if (params.use) query.allowedUses = params.use;
-
-  // ── Operación ──
-  // Se resuelve como un conjunto de operaciones admisibles y se aplica UNA vez,
-  // porque dos criterios distintos lo restringen: el filtro explícito de
-  // operación y el de precio.
-  const ALL_OPERATIONS = ["alquiler", "venta", "ambas"];
-  let operations = ALL_OPERATIONS;
-
-  // «ambas» satisface tanto a quien busca alquiler como a quien busca compra,
-  // igual que en el catálogo y en el emparejador de búsquedas guardadas.
-  if (params.operation && params.operation !== "todas") {
-    operations = operations.filter((op) => op === params.operation || op === "ambas");
-  }
-
-  // Sin tildes también encuentra: filtrar por «Chiriqui» devolvía 0 y por
-  // «Chiriquí» devolvía 3, así que quien escribe desde un móvil veía la
-  // plataforma vacía.
-  if (params.province) {
-    query["location.province"] = accentInsensitiveRegex(params.province, { exact: true });
-  }
-  if (params.district) {
-    query["location.district"] = accentInsensitiveRegex(params.district, { exact: true });
-  }
-
-  if (params.priceMin !== undefined || params.priceMax !== undefined) {
-    const price: Record<string, number> = {};
-    if (params.priceMin !== undefined) price.$gte = params.priceMin;
-    if (params.priceMax !== undefined) price.$lte = params.priceMax;
-    query["priceRule.pricePerMonth"] = price;
-    // El precio filtra la RENTA, así que solo puede estrechar el conjunto a lo
-    // que se alquila: un terreno de solo venta lleva `pricePerMonth: 0` y
-    // colaba en cualquier tramo «hasta $X» (mismo fallo corregido en la
-    // interfaz y en el emparejador). Si alguien pide «en venta»
-    // *y* un máximo mensual, la intersección queda vacía — que es la respuesta
-    // honesta: una venta no tiene renta con la que comparar.
-    operations = operations.filter((op) => op !== "venta");
-  }
-
-  if (operations.length !== ALL_OPERATIONS.length) {
-    query.operation = { $in: operations };
-  }
-
-  const and: Record<string, unknown>[] = [];
-  if (params.availableFrom) {
-    and.push({
-      $or: [
-        { "availability.availableFrom": { $in: [null, undefined, ""] } },
-        { "availability.availableFrom": { $lte: params.availableFrom } },
-      ],
-    });
-  }
-  if (params.availableTo) {
-    and.push({
-      $or: [
-        { "availability.availableTo": { $in: [null, undefined, ""] } },
-        { "availability.availableTo": { $gte: params.availableTo } },
-      ],
-    });
-  }
-  // Texto libre. Antes usaba `$text`, que solo cubre el índice de texto
-  // (título + descripción) y empareja palabras completas con stemming. El
-  // catálogo, que filtraba en el cliente, buscaba SUBCADENAS y también por
-  // provincia y distrito: al mover el filtro al servidor, `$text` habría hecho
-  // que escribir «Coclé» o «boque» no devolviera nada.
-  //
-  // El regex es insensible a mayúsculas Y a tildes: buscar «Cocle» devolvía 0
-  // resultados mientras «Coclé» devolvía 3, y desde un teclado de móvil la
-  // plataforma parecía vacía. No usa índice, así que a escala grande
-  // habrá que pasar a un buscador de verdad — pero eso es un cambio de
-  // producto, no una regresión silenciosa.
-  if (params.q) {
-    const rx = accentInsensitiveRegex(params.q);
-    and.push({
-      $or: [
-        { title: rx },
-        { description: rx },
-        { "location.province": rx },
-        { "location.district": rx },
-      ],
-    });
-  }
-
-  if (and.length > 0) query.$and = and;
-
-  return query;
 }
 
 function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
@@ -488,35 +383,7 @@ landRoutes.patch("/lands/:landId/status", requireAuth, rateLimitByUser(200), asy
   if (!parsed.success) return parsed.response;
   const status = parsed.data.status;
 
-  const updated: LandRecord = {
-    ...current,
-    status,
-    updatedAt: new Date().toISOString(),
-  };
-
-  await Land.findOneAndUpdate({ id: landId }, { $set: { status, updatedAt: updated.updatedAt } });
-
-  // Alertas de búsquedas guardadas (HU-99): se disparan al PUBLICARSE el
-  // terreno (transición a `active`), no al crearlo en `draft`, y solo cuando
-  // realmente cambia de estado, para no repetir avisos.
-  if (status === "active" && current.status !== "active") {
-    matchSavedSearches(updated as unknown as ILand).catch((err) =>
-      console.error({
-        level: "error",
-        message: "Failed to match saved searches",
-        landId,
-        error: err instanceof Error ? err.message : String(err),
-      }),
-    );
-  }
-
-  await createAudit({
-    actor: authUser,
-    entity: "land",
-    action: "status_changed",
-    entityId: landId,
-    metadata: { status },
-  });
+  const { updated } = await changeLandStatus(current, status, authUser);
 
   return success(c, updated);
 });

@@ -49,7 +49,11 @@ export interface CreatedLand {
  * terreno igual que el endpoint REST y lo persiste. `ownerId` es el usuario que
  * actúa (garantizado por `requires: "user"` en la tool).
  */
-export async function createLand(rawInput: unknown, ownerId: string): Promise<CreatedLand> {
+export async function createLand(
+  rawInput: unknown,
+  ownerId: string,
+  role: ActingUser["role"] = "user",
+): Promise<CreatedLand> {
   const data = CreateLandSchema.parse(rawInput ?? {});
 
   const now = new Date().toISOString();
@@ -78,7 +82,7 @@ export async function createLand(rawInput: unknown, ownerId: string): Promise<Cr
 
   // Misma auditoría que la API REST (entity: land, action: created).
   await createAuditEvent({
-    actor: { id: ownerId, role: "user" },
+    actor: { id: ownerId, role },
     entity: "land",
     action: "created",
     entityId: land.id,
@@ -98,5 +102,5 @@ export const createLandTool: ToolDefinition<typeof createLandInput> = {
     "Crea un terreno en borrador (draft) a nombre del dueño autenticado. Valida los campos requeridos (título, área, usos, ubicación y precio) antes de crear. Devuelve el terreno creado.",
   inputSchema: createLandInput,
   requires: "user",
-  handler: (args, ctx) => createLand(args, (ctx.actingUser as ActingUser).id),
+  handler: (args, ctx) => createLand(args, ctx.actingUser!.id, ctx.actingUser!.role),
 };

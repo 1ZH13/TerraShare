@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from "bun:test";
+import { describe, expect, it, beforeEach, spyOn } from "bun:test";
 
 import { Land, User } from "@backend/db/schemas";
 import { updateLand } from "./update-land";
@@ -67,5 +67,53 @@ describe("update_land tool (HU-66)", () => {
     const res = await updateLand({ landId: "land_a", title: "Test" }, ownerUser);
     expect("_id" in res).toBe(false);
     expect("__v" in res).toBe(false);
+  });
+});
+
+describe("update_land: mismas reglas que la API", () => {
+  it("no deshace un cambio de estado hecho a la vez", async () => {
+    const findOne = Land.findOne.bind(Land);
+    // Otra persona retira el terreno justo después de que la tool lo lea.
+    const spy = spyOn(Land, "findOne").mockImplementationOnce(((query: Record<string, unknown>) => ({
+      lean: async () => {
+        const doc = await findOne(query).lean();
+        await Land.updateOne({ id: "land_a" }, { status: "inactive" });
+        return doc;
+      },
+    })) as never);
+
+    let res: Record<string, unknown>;
+    try {
+      res = await updateLand({ landId: "land_a", title: "Otro título" }, ownerUser);
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(res).toMatchObject({ title: "Otro título", status: "inactive" });
+    expect((await Land.findOne({ id: "land_a" }).lean())?.status).toBe("inactive");
+  });
+
+  it("guarda la provincia con su nombre oficial", async () => {
+    const res = await updateLand({ landId: "land_a", location: { province: "cocle" } }, ownerUser);
+    expect(res.location).toMatchObject({ province: "Coclé", district: "David" });
+  });
+
+  it("rechaza una provincia que no existe", async () => {
+    const error = await updateLand({ landId: "land_a", location: { province: "Narnia" } }, ownerUser).then(
+      () => null,
+      (err: unknown) => err,
+    );
+    expect((error as Error | null)?.message).toContain("Provincia no reconocida");
+  });
+
+  it("admite renta 0 en un terreno solo en venta", async () => {
+    const res = await updateLand({ landId: "land_b", priceRule: { currency: "USD", pricePerMonth: 0 } }, ownerUser);
+    expect(res.priceRule).toMatchObject({ pricePerMonth: 0 });
+  });
+
+  it("no permite cambiar campos que no se editan aquí", async () => {
+    const res = await updateLand({ landId: "land_a", title: "Finca", verified: true, status: "draft", ownerId: "user_other" }, ownerUser);
+    expect(res).toMatchObject({ status: "active", ownerId: "user_seed" });
+    expect(res.verified).not.toBe(true);
   });
 });

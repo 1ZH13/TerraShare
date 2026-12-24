@@ -1,17 +1,19 @@
 import { z } from "zod";
 import { Land, Payment, RentalRequest } from "@backend/db/schemas";
 import { canListPayments } from "@backend/lib/auth-helpers";
+import { findPage, paginationInput, type PagedResult, type PageRequest } from "../lib/pagination";
 import { ToolError, type ToolDefinition } from "./define-tool";
 
 export const listPaymentsInput = {
   status: z.enum(["pending", "processing", "paid", "failed", "cancelled", "refunded", "partially_refunded"]).optional().describe("Filtrar por estado del pago"),
+  ...paginationInput,
 };
 
-export async function listPayments(rawInput: {
+export async function listPayments(rawInput: PageRequest & {
   actingUserId: string | null;
   actingUserRole?: string;
   status?: string;
-}): Promise<{ items: Record<string, unknown>[]; total: number }> {
+}): Promise<PagedResult> {
   if (!rawInput.actingUserId) {
     throw new ToolError("Se requiere un usuario autenticado");
   }
@@ -34,13 +36,7 @@ export async function listPayments(rawInput: {
     query.status = rawInput.status;
   }
 
-  const docs = await Payment.find(query).sort({ createdAt: -1 }).lean();
-  const items = (docs as unknown as Record<string, unknown>[]).map((d) => {
-    const { _id, __v, ...rest } = d;
-    return rest;
-  });
-
-  return { items, total: items.length };
+  return findPage(Payment, query, rawInput);
 }
 
 export const listPaymentsTool: ToolDefinition<typeof listPaymentsInput> = {
@@ -54,5 +50,7 @@ export const listPaymentsTool: ToolDefinition<typeof listPaymentsInput> = {
       actingUserId: ctx.actingUser?.id ?? null,
       actingUserRole: ctx.actingUser?.role,
       status: args.status as string | undefined,
+      page: args.page as number | undefined,
+      pageSize: args.pageSize as number | undefined,
     }),
 };

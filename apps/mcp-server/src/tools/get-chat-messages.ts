@@ -2,17 +2,19 @@ import { z } from "zod";
 
 import { Chat, ChatMessage } from "@backend/db/schemas";
 import { canReadChat } from "@backend/lib/auth-helpers";
+import { findPage, paginationInput, type PagedResult, type PageRequest } from "../lib/pagination";
 import { ToolError, type ToolDefinition } from "./define-tool";
 
 export const getChatMessagesInput = {
   chatId: z.string().min(1).describe("ID del chat"),
+  ...paginationInput,
 };
 
-export async function getChatMessages(rawInput: {
+export async function getChatMessages(rawInput: PageRequest & {
   chatId: string;
   actingUserId: string | null;
   actingUserRole?: string;
-}): Promise<{ items: Record<string, unknown>[]; total: number }> {
+}): Promise<PagedResult> {
   if (!rawInput.actingUserId) {
     throw new ToolError("Se requiere un usuario autenticado");
   }
@@ -29,22 +31,16 @@ export async function getChatMessages(rawInput: {
     throw new ToolError("No autorizado para ver este chat");
   }
 
-  const docs = await ChatMessage.find({ chatId: rawInput.chatId })
-    .sort({ createdAt: 1 })
-    .lean();
-  const items = (docs as unknown as Record<string, unknown>[]).map((d) => {
-    const { _id, __v, ...rest } = d;
-    return rest;
-  });
-
-  return { items, total: items.length };
+  const result = await findPage(ChatMessage, { chatId: rawInput.chatId }, rawInput);
+  // La página llega de lo más nuevo a lo más viejo; se lee al revés.
+  return { ...result, items: result.items.reverse() };
 }
 
 export const getChatMessagesTool: ToolDefinition<typeof getChatMessagesInput> = {
   name: "get_chat_messages",
   title: "Obtener mensajes de chat",
   description:
-    "Devuelve los mensajes de un chat ordenados por fecha. Solo los participantes o un administrador pueden verlos.",
+    "Devuelve los mensajes de un chat ordenados por fecha. La página 1 trae los más recientes. Solo los participantes o un administrador pueden verlos.",
   inputSchema: getChatMessagesInput,
   requires: "user",
   handler: (args, ctx) =>
@@ -52,5 +48,7 @@ export const getChatMessagesTool: ToolDefinition<typeof getChatMessagesInput> = 
       chatId: args.chatId as string,
       actingUserId: ctx.actingUser?.id ?? null,
       actingUserRole: ctx.actingUser?.role,
+      page: args.page as number | undefined,
+      pageSize: args.pageSize as number | undefined,
     }),
 };

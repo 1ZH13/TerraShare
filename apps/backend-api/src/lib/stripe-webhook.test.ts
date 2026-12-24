@@ -1,11 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import Stripe from "stripe";
 
+import { STRIPE_API_VERSION } from "./stripe-client";
 import { verifyStripeWebhook, WebhookVerificationError } from "./stripe-webhook";
 
 const secret = "whsec_test_secret_123";
 // Cliente solo para firmar/verificar (HMAC local): nunca golpea la API.
-const stripe = new Stripe("sk_test_dummy", { apiVersion: "2026-03-25.dahlia" });
+const stripe = new Stripe("sk_test_dummy", { apiVersion: STRIPE_API_VERSION });
 
 function sign(payload: string): Promise<string> {
   return stripe.webhooks.generateTestHeaderStringAsync({ payload, secret });

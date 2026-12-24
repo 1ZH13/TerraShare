@@ -10,8 +10,8 @@ Las tools se registran en `src/server.ts`. Las sensibles piden confirmación: ve
 
 - Runtime **Bun** (alineado con `apps/backend-api`).
 - SDK oficial `@modelcontextprotocol/sdk` (TypeScript).
-- **Reutiliza** la capa de datos del backend (`@backend/db/*`: modelos Mongoose y
-  conexión) — no se duplica lógica. La misma `MONGODB_URI`.
+- **Reutiliza** del backend los datos (`@backend/db/*`) y las reglas de negocio
+  (`@backend/lib/*`): lo que cambia en la API cambia aquí. La misma `MONGODB_URI`.
 - Cada tool valida su entrada con Zod y devuelve `structuredContent`.
 
 ## Ejecutar
@@ -22,17 +22,21 @@ bun install
 MONGODB_URI="mongodb://127.0.0.1:27017/terrashare" bun run start
 ```
 
-El servidor habla por **stdio** (stdout = canal del protocolo; los logs van a stderr).
+El servidor habla por **stdio**: stdout es el canal del protocolo, así que todo lo
+que se escribe en consola va a stderr. Termina solo cuando el cliente se desconecta.
 
 ## Variables de entorno
 
 | Variable | Requerida | Descripción |
 |----------|-----------|-------------|
 | `MONGODB_URI` | recomendado | Misma BD que el backend. Default: `mongodb://127.0.0.1:27017/terrashare`. |
-| `MCP_ACTING_USER_ID` | para tools con permisos | `clerkUserId` del usuario en cuyo nombre actúa el servidor. Su rol/estado se resuelven desde Mongo. Sin él, solo funcionan las tools públicas. |
+| `MCP_ACTING_USER_ID` | para tools con permisos | `clerkUserId` del usuario en cuyo nombre actúa el servidor. Su rol y su estado se leen de Mongo en cada llamada. Sin él, o si no existe, solo funcionan las tools públicas. |
 | `MCP_ALLOW_SIGN` | opcional | `false` desactiva la firma de contratos. |
 | `MCP_ALLOW_REFUND` | opcional | `false` desactiva los reembolsos. |
 | `MCP_REFUND_MAX` | opcional | Importe máximo reembolsable por MCP; por encima hay que usar el panel. |
+| `STRIPE_SECRET_KEY` | opcional | Sin una clave real, los pagos y reembolsos se simulan. |
+| `STRIPE_PLATFORM_FEE_BPS` | opcional | Comisión en puntos básicos; la misma que el backend (default `500`). |
+| `WHATSAPP_CONTACT_ENABLED` | opcional | `true` permite `get_external_contact`. |
 | `MCP_API_KEY` | opcional | Si se define, activa la autenticación por API key (para transportes remotos). |
 | `MCP_PROVIDED_KEY` | si hay `MCP_API_KEY` | Key que aporta el proceso que lanza el servidor; debe coincidir. |
 
@@ -44,8 +48,9 @@ pensada para el transporte remoto (HTTP/SSE), a añadir después.
 Las tools que exponen o mutan datos con permisos usan los helpers `can*` del
 backend (reexportados en `src/permissions.ts`), que necesitan saber **quién
 actúa**. Ese usuario se configura con `MCP_ACTING_USER_ID` (su `clerkUserId`); el
-servidor resuelve su rol/estado desde Mongo y lo expone a cada tool como
-`ctx.actingUser`.
+servidor lee su rol y su estado de Mongo **en cada llamada** y los expone como
+`ctx.actingUser`: un bloqueo o un cambio de rol surten efecto al momento, también
+entre la vista previa y la confirmación.
 
 Cada tool declara su acceso con `requires`:
 
@@ -57,6 +62,20 @@ Cada tool declara su acceso con `requires`:
 
 El andamiaje (`src/tools/define-tool.ts`) aplica esta puerta automáticamente y
 devuelve un error legible si no se cumple.
+
+## Errores y listados
+
+- Al cliente solo llegan los errores de negocio (`ToolError`) y los de validación.
+  Cualquier otro fallo da un mensaje genérico y su detalle queda en stderr.
+- Los listados aceptan `page` y `pageSize` (50 por defecto, 100 como máximo) y
+  devuelven el `total` real. En `get_chat_messages` la página 1 es la más reciente.
+
+## Pagos
+
+`create_payment_session` continúa la sesión que ya estaba abierta si el importe y la
+moneda no cambiaron; si no, la caduca antes de crear otra. Las llamadas de una misma
+solicitud van en serie, también con las de la API: comparten un bloqueo en Mongo que
+caduca solo si un proceso se cae.
 
 ## Cómo construir una tool
 
@@ -75,8 +94,10 @@ Cada tool es independiente. Pasos:
 5. Añade `src/tools/<mi-tool>.test.ts` (el preload levanta Mongo en memoria y
    siembra terrenos/usuarios; ver `search-lands.test.ts` y `define-tool.test.ts`).
 
-No dupliques lógica de negocio: reutiliza modelos (`@backend/db/schemas`) y
-reglas (`@backend/lib/auth-helpers` vía `../permissions`).
+No copies reglas de la API: si una vive en una ruta, muévela a
+`apps/backend-api/src/lib` y úsala desde los dos sitios. No importes
+`@backend/config/env`, que exige la configuración de Clerk; pasa los valores como
+parámetros. Si la acción tiene vista previa, comparte con ella las comprobaciones.
 
 ## Conectar un cliente MCP
 
@@ -118,15 +139,15 @@ Tras reiniciar el cliente, la tool `search_lands` aparecerá disponible.
 | `list_my_lands` | HU-68 | ✅ implementada |
 | `list_rental_requests` | HU-71 | ✅ implementada |
 | `get_contract` | HU-76 | ✅ implementada |
-| `get_payment_status` | HU-80 | ✅ implementada |
-| `list_payments` | HU-81 | ✅ implementada |
-| `list_chats` | HU-83 | ✅ implementada |
-| `get_chat_messages` | HU-84 | ✅ implementada |
-| `capture_lead` | HU-88 | ✅ implementada |
-| `list_leads` | HU-89 | ✅ implementada |
+| `get_payment_status` | HU-78 | ✅ implementada |
+| `list_payments` | HU-79 | ✅ implementada |
+| `list_chats` | HU-81 | ✅ implementada |
+| `get_chat_messages` | HU-82 | ✅ implementada |
+| `capture_lead` | HU-86 | ✅ implementada |
+| `list_leads` | HU-87 | ✅ implementada |
 | `list_audit_events` | HU-92 | ✅ implementada |
-| `list_notifications` | HU-90 | ✅ implementada |
-| `mark_notification_read` | HU-91 | ✅ implementada |
+| `list_notifications` | HU-85 | ✅ implementada |
+| `mark_notification_read` | HU-85 | ✅ implementada |
 | `update_land` | HU-66 | ✅ implementada |
 | `delete_land` | HU-69 | ✅ implementada |
 | `update_rental_request_status` | HU-72 | ✅ implementada |

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { getPaymentStatus } from "./get-payment-status";
 
-describe("get_payment_status tool (HU-80)", () => {
+describe("get_payment_status tool (HU-78)", () => {
   it("devuelve el estado de un pago existente", async () => {
     const result = await getPaymentStatus({
       paymentId: "payment_seed_01",

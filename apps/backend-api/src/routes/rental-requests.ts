@@ -11,24 +11,11 @@ import {
 } from "../lib/auth-helpers";
 import { requireAuth } from "../middleware/require-auth";
 import { hasOverlappingRental } from "../lib/rental-overlap";
+import { canTransition } from "../lib/rental-transitions";
 import { createAuditEvent } from "../store/audit";
 import { Land, RentalRequest } from "../db/schemas";
 import type { RentalRequestStatus } from "../db/schemas";
 import type { AppEnv } from "../types";
-
-const allowedTransitions: Record<RentalRequestStatus, RentalRequestStatus[]> = {
-  draft: ["pending_owner", "cancelled"],
-  pending_owner: ["approved", "rejected", "cancelled"],
-  approved: ["pending_payment", "cancelled"],
-  rejected: [],
-  cancelled: [],
-  pending_payment: ["paid", "cancelled"],
-  paid: [],
-};
-
-function canTransition(from: RentalRequestStatus, to: RentalRequestStatus) {
-  return allowedTransitions[from].includes(to);
-}
 
 export const rentalRequestRoutes = new Hono<AppEnv>();
 

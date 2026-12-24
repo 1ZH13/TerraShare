@@ -94,6 +94,14 @@ describe("sign_contract tool (HU-74)", () => {
     expect((contract as { status: string }).status).toBe("draft");
   });
 
+  it("la vista previa rechaza un contrato que ya no es un borrador", async () => {
+    const error = await signContractPreview({ contractId: "contract_active" }, ownerUser).then(
+      () => null,
+      (err: unknown) => err,
+    );
+    expect((error as Error | null)?.message).toContain("draft");
+  });
+
   it("capa C: la vista previa también bloquea a quien no es parte", async () => {
     await expect(
       signContractPreview({ contractId: "contract_draft" }, outsiderUser),

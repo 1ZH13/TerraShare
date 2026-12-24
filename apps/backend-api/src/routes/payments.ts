@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
-import Stripe from "stripe";
+import type Stripe from "stripe";
 import {
   CreatePaymentIntentSchema,
   CreateCheckoutSessionSchema,
@@ -31,10 +31,19 @@ import {
   markWebhookProcessed,
   releaseWebhook,
 } from "../lib/payments-idempotency";
-import { resumeOpenIntent, withRequestLock } from "../lib/payments-open-intent";
+import {
+  buildCheckoutSessionParams,
+  computePaymentAmount,
+  extractPaymentIntentId,
+} from "../lib/payments-checkout";
+import { voidAgreementAfterFullRefund } from "../lib/payments-agreement";
+import { withRequestLock } from "../lib/payments-lock";
+import { resumeOpenIntent } from "../lib/payments-open-intent";
+import { closeOpenPayments, PaymentInProgressError } from "../lib/payments-open-session";
 import { buildReceipt } from "../lib/payments-receipt";
+import { createStripeClient } from "../lib/stripe-client";
 import { mapStripeError } from "../lib/stripe-errors";
-import type { AppEnv, AuthContextUser } from "../types";
+import type { AppEnv } from "../types";
 
 let stripeClient: Stripe | null = null;
 let testStripeClient: Stripe | null = null;
@@ -71,18 +80,6 @@ const failedWebhookEvents = new Set([
  * estados solo se sale con un reembolso.
  */
 const settledStatuses = new Set(["paid", "partially_refunded", "refunded"]);
-
-function extractPaymentIntentId(paymentIntent: StripeEventObject["payment_intent"]) {
-  if (typeof paymentIntent === "string") {
-    return paymentIntent;
-  }
-
-  if (paymentIntent && typeof paymentIntent === "object" && typeof paymentIntent.id === "string") {
-    return paymentIntent.id;
-  }
-
-  return undefined;
-}
 
 async function resolvePaymentIdFromWebhook(event: StripeWebhookEvent) {
   const object = event.data?.object;
@@ -122,40 +119,13 @@ async function resolvePaymentIdFromWebhook(event: StripeWebhookEvent) {
 
 function getStripeClient() {
   if (testStripeClient) return testStripeClient;
-
-  if (!env.stripeSecretKey) {
-    return null;
-  }
-
-  if (env.stripeSecretKey === "sk_test_placeholder") {
-    return null;
-  }
-
-  if (!stripeClient) {
-    stripeClient = new Stripe(env.stripeSecretKey, { apiVersion: "2026-03-25.dahlia" });
-  }
-
+  stripeClient ??= createStripeClient(env.stripeSecretKey);
   return stripeClient;
 }
 
 /** Inyecta un cliente de Stripe falso (solo para tests). */
 export function __setStripeClientForTests(fake: Stripe | null): void {
   testStripeClient = fake;
-}
-
-async function computePaymentAmount(rentalRequestId: string, fallback = 1000) {
-  const request = await RentalRequest.findOne({ id: rentalRequestId }).lean();
-  if (!request) return fallback;
-
-  const land = await Land.findOne({ id: request.landId }).lean();
-
-  // Compra/venta: se cobra la oferta acordada, o el precio de venta del
-  // terreno como respaldo. El alquiler cobra el precio mensual (primer mes).
-  if (request.operation === "venta") {
-    return request.offerAmount ?? land?.salePrice ?? fallback;
-  }
-
-  return land?.priceRule?.pricePerMonth ?? fallback;
 }
 
 type PaymentLean = {
@@ -339,8 +309,11 @@ paymentRoutes.post("/payments/create-intent", requireAuth, async (c) => {
     // Recargar la pantalla de pago continúa el intento que ya estaba abierto.
     let open;
     try {
+      // Una página de Checkout abierta (p. ej. desde el MCP) no debe seguir cobrable.
+      await closeOpenPayments(stripe, request.id, { onlySessions: true });
       open = await resumeOpenIntent(stripe, request.id, breakdown);
     } catch (err) {
+      if (err instanceof PaymentInProgressError) return failure(c, 409, "CONFLICT", err.message);
       console.error("Stripe open intent lookup failed:", err);
       const mapped = mapStripeError(err);
       return failure(c, mapped.status, mapped.code, mapped.message);
@@ -456,112 +429,97 @@ paymentRoutes.post("/payments/checkout-session", requireAuth, async (c) => {
   const breakdown = computePaymentBreakdown(amount, body.currency, env.platformFeeBps);
   const paymentId = `pay_${crypto.randomUUID()}`;
 
-  // Reservar la clave antes de crear: si otra petición concurrente ganó la
-  // carrera, devolvemos su sesión en lugar de crear otra.
-  if (idempotencyKey) {
-    const reserved = await reserveIdempotencyKey(idempotencyKey, "checkout-session", paymentId);
-    if (!reserved) {
-      const winnerId = await findPaymentIdByIdempotencyKey(idempotencyKey);
-      if (winnerId) return existingSessionResponse(c, winnerId);
+  return withRequestLock(request.id, async () => {
+    // Reservar la clave antes de crear: si otra petición concurrente ganó la
+    // carrera, devolvemos su sesión en lugar de crear otra.
+    if (idempotencyKey) {
+      const reserved = await reserveIdempotencyKey(idempotencyKey, "checkout-session", paymentId);
+      if (!reserved) {
+        const winnerId = await findPaymentIdByIdempotencyKey(idempotencyKey);
+        if (winnerId) return existingSessionResponse(c, winnerId);
+      }
     }
-  }
 
-  const payment = await Payment.create({
-    id: paymentId,
-    rentalRequestId: request.id,
-    amount: breakdown.grossAmount,
-    currency: body.currency,
-    platformFeeAmount: breakdown.platformFeeAmount,
-    netAmount: breakdown.netAmount,
-    settlementCurrency: breakdown.settlementCurrency,
-    status: "pending",
-  });
+    const stripe = getStripeClient();
+    if (stripe) {
+      try {
+        await closeOpenPayments(stripe, request.id);
+      } catch (err) {
+        // Este endpoint no avisa de un cobro en curso: responde como siempre.
+        if (!(err instanceof PaymentInProgressError)) throw err;
+      }
+    }
 
-  const stripe = getStripeClient();
+    const payment = await Payment.create({
+      id: paymentId,
+      rentalRequestId: request.id,
+      amount: breakdown.grossAmount,
+      currency: body.currency,
+      platformFeeAmount: breakdown.platformFeeAmount,
+      netAmount: breakdown.netAmount,
+      settlementCurrency: breakdown.settlementCurrency,
+      status: "pending",
+    });
 
-  if (stripe) {
-    const feeMetadata = {
-      presentmentCurrency: body.currency,
-      platformFeeAmount: String(breakdown.platformFeeAmount),
-      netAmount: String(breakdown.netAmount),
-    };
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      client_reference_id: payment.id,
-      success_url: body.successUrl,
-      cancel_url: body.cancelUrl,
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: stripeChargeCurrency(body.currency),
-            unit_amount: toStripeMinorUnits(breakdown.grossAmount),
-            product_data: {
-              name: `TerraShare rental ${request.id}`,
-            },
-          },
-        },
-      ],
-      metadata: {
-        paymentId: payment.id,
-        rentalRequestId: request.id,
-        ...feeMetadata,
-      },
-      payment_intent_data: {
-        metadata: {
+    if (stripe) {
+      const session = await stripe.checkout.sessions.create(
+        buildCheckoutSessionParams({
           paymentId: payment.id,
           rentalRequestId: request.id,
-          ...feeMetadata,
+          breakdown,
+          successUrl: body.successUrl,
+          cancelUrl: body.cancelUrl,
+        }),
+        { idempotencyKey: idempotencyKey ?? payment.id },
+      );
+
+      const paymentIntentId = extractPaymentIntentId(session.payment_intent);
+
+      await Payment.updateOne(
+        { id: payment.id },
+        {
+          stripeSessionId: session.id,
+          stripePaymentIntentId: paymentIntentId,
+          checkoutUrl: session.url ?? undefined,
         },
+      );
+    } else {
+      await Payment.updateOne(
+        { id: payment.id },
+        { stripeSessionId: `cs_dev_${crypto.randomUUID()}`, checkoutUrl: body.successUrl },
+      );
+    }
+
+    await RentalRequest.updateOne(
+      { id: request.id },
+      { status: "pending_payment", updatedAt: new Date() },
+    );
+
+    await createAuditEvent({
+      actor: authUser,
+      entity: "payment",
+      action: "created",
+      entityId: payment.id,
+      metadata: {
+        rentalRequestId: request.id,
+        amount,
+        currency: body.currency,
       },
-    }, { idempotencyKey: idempotencyKey ?? payment.id });
+    });
 
-    const paymentIntentId = extractPaymentIntentId(session.payment_intent);
+    const updatedPayment = await Payment.findOne({ id: payment.id }).lean();
 
-    await Payment.updateOne(
-      { id: payment.id },
+    return success(
+      c,
       {
-        stripeSessionId: session.id,
-        stripePaymentIntentId: paymentIntentId,
-        checkoutUrl: session.url ?? undefined,
+        paymentId: updatedPayment?.id,
+        stripeSessionId: updatedPayment?.stripeSessionId,
+        checkoutUrl: updatedPayment?.checkoutUrl,
+        status: updatedPayment?.status,
       },
+      201,
     );
-  } else {
-    await Payment.updateOne(
-      { id: payment.id },
-      { stripeSessionId: `cs_dev_${crypto.randomUUID()}`, checkoutUrl: body.successUrl },
-    );
-  }
-
-  await RentalRequest.updateOne(
-    { id: request.id },
-    { status: "pending_payment", updatedAt: new Date() },
-  );
-
-  await createAuditEvent({
-    actor: authUser,
-    entity: "payment",
-    action: "created",
-    entityId: payment.id,
-    metadata: {
-      rentalRequestId: request.id,
-      amount,
-      currency: body.currency,
-    },
   });
-
-  const updatedPayment = await Payment.findOne({ id: payment.id }).lean();
-
-  return success(
-    c,
-    {
-      paymentId: updatedPayment?.id,
-      stripeSessionId: updatedPayment?.stripeSessionId,
-      checkoutUrl: updatedPayment?.checkoutUrl,
-      status: updatedPayment?.status,
-    },
-    201,
-  );
 });
 
 paymentRoutes.get("/payments", requireAuth, async (c) => {
@@ -719,60 +677,6 @@ paymentRoutes.post("/payments/confirm", requireAuth, async (c) => {
     status: paidAtStripe ? "paid" : payment.status,
   });
 });
-
-/**
- * Deshace el trato tras un reembolso TOTAL: cancela el contrato y la
- * solicitud de alquiler asociados para que ningún registro diga que el acuerdo
- * sigue en pie cuando el dinero ya se devolvió entero.
- *
- * Reglas:
- *  - Contrato en `draft` o `active` → `cancelled`. Uno ya `completed` NO se
- *    toca: el alquiler ya ocurrió, y el reembolso es una corrección financiera
- *    posterior, no una marcha atrás del servicio prestado.
- *  - Solicitud de alquiler en cualquier estado no terminal → `cancelled`.
- *
- * Idempotente: si ya están cancelados no hace nada. Cada cambio deja rastro en
- * la bitácora, atribuido a quien hizo el reembolso.
- */
-async function voidAgreementAfterFullRefund(
-  payment: { id: string; contractId?: string; rentalRequestId: string },
-  actor: AuthContextUser,
-): Promise<void> {
-  // El contrato se vincula por `rentalRequestId` (así lo crea el flujo de pago);
-  // `payment.contractId` hoy no se rellena, pero se respeta si algún día lo hace.
-  const contract = payment.contractId
-    ? await Contract.findOne({ id: payment.contractId }).lean()
-    : await Contract.findOne({ rentalRequestId: payment.rentalRequestId }).lean();
-
-  if (contract && (contract.status === "draft" || contract.status === "active")) {
-    await Contract.updateOne(
-      { id: contract.id },
-      { status: "cancelled", updatedAt: new Date() },
-    );
-    await createAuditEvent({
-      actor,
-      entity: "contract",
-      action: "cancelled",
-      entityId: contract.id,
-      metadata: { from: contract.status, to: "cancelled", reason: "full_refund", paymentId: payment.id },
-    });
-  }
-
-  const request = await RentalRequest.findOne({ id: payment.rentalRequestId }).lean();
-  if (request && request.status !== "cancelled" && request.status !== "rejected") {
-    await RentalRequest.updateOne(
-      { id: request.id },
-      { status: "cancelled", updatedAt: new Date() },
-    );
-    await createAuditEvent({
-      actor,
-      entity: "rental_request",
-      action: "cancelled",
-      entityId: request.id,
-      metadata: { from: request.status, to: "cancelled", reason: "full_refund", paymentId: payment.id },
-    });
-  }
-}
 
 /**
  * Reembolso total o parcial de un pago (HU-43). Solo admin. Valida el

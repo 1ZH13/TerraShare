@@ -34,7 +34,7 @@ async function exampleLogic(
   args: { landId: string; title?: string },
   actingUserId: string,
 ): Promise<Record<string, unknown>> {
-  const land = await Land.findOne({ id: args.landId }).lean();
+  const land = await Land.findOne({ id: args.landId, deletedAt: null }).lean();
   if (!land) throw new ToolError("Terreno no encontrado");
   // ... aplicar cambios, devolver un objeto plano ...
   return { id: args.landId, ok: true, by: actingUserId };
@@ -49,7 +49,7 @@ export const exampleTool: ToolDefinition<typeof exampleInput> = {
   requires: "user", // requiere identidad configurada (MCP_ACTING_USER_ID)
   handler: async (args, ctx) => {
     const actingUser = ctx.actingUser!; // garantizado por `requires: "user"`
-    const land = await Land.findOne({ id: args.landId as string }).lean();
+    const land = await Land.findOne({ id: args.landId as string, deletedAt: null }).lean();
     if (!land) throw new ToolError("Terreno no encontrado");
 
     // Permiso por recurso reutilizando la misma regla que la API REST.

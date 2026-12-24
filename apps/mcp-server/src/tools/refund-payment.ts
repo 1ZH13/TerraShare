@@ -2,10 +2,11 @@ import { z, type ZodRawShape } from "zod";
 import { CreateRefundSchema } from "@terrashare/shared";
 
 import { Payment, RentalRequest } from "@backend/db/schemas";
+import { voidAgreementAfterFullRefund } from "@backend/lib/payments-agreement";
 import { createAuditEvent } from "@backend/store/audit";
 import { config } from "../config";
 import type { ActingUser } from "../context";
-import { getStripeClient } from "../lib/stripe";
+import { getStripeClient, stripeToolError } from "../lib/stripe";
 import { notifyUser } from "../lib/notify";
 import { ToolError, type ToolDefinition } from "./define-tool";
 
@@ -13,7 +14,8 @@ import { ToolError, type ToolDefinition } from "./define-tool";
  * Tool HU-80: Reembolsar un pago (admin). Espeja
  * `POST /payments/:paymentId/refund`: reembolso total o parcial de un pago
  * pagado, con Stripe real cuando hay clave, actualización del estado del pago y
- * auditoría. Es una **acción sensible**: exige `confirm: true`.
+ * auditoría. Un reembolso total cancela además el contrato y la solicitud. Es una
+ * **acción sensible**: exige vista previa y `confirmationToken`.
  */
 
 // El `inputSchema` que anuncia el SDK se declara con el Zod local (con
@@ -45,14 +47,8 @@ export interface RefundResult {
   currency: string;
 }
 
-/**
- * Lógica pura (testeable): valida, reembolsa total/parcial (Stripe si procede) y
- * actualiza el pago. El acceso admin lo garantiza `requires: "admin"` en la tool.
- */
-export async function refundPayment(
-  rawInput: unknown,
-  actingUser: Pick<ActingUser, "id" | "role">,
-): Promise<RefundResult> {
+/** Comprueba que el reembolso procede; lo comparten la vista previa y la acción. */
+async function checkRefund(rawInput: unknown) {
   const input = (rawInput ?? {}) as Record<string, unknown>;
 
   const paymentId = typeof input.paymentId === "string" ? input.paymentId : "";
@@ -86,6 +82,19 @@ export async function refundPayment(
     );
   }
 
+  return { payment, body, alreadyRefunded, refundable, requested };
+}
+
+/**
+ * Lógica pura (testeable): valida, reembolsa total/parcial (Stripe si procede) y
+ * actualiza el pago. El acceso admin lo garantiza `requires: "admin"` en la tool.
+ */
+export async function refundPayment(
+  rawInput: unknown,
+  actingUser: Pick<ActingUser, "id" | "role">,
+): Promise<RefundResult> {
+  const { payment, body, alreadyRefunded, requested } = await checkRefund(rawInput);
+
   const refundId = `rf_${crypto.randomUUID()}`;
   let stripeRefundId: string | undefined;
 
@@ -103,8 +112,7 @@ export async function refundPayment(
       );
       stripeRefundId = refund.id;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Error de Stripe al reembolsar";
-      throw new ToolError(`Stripe rechazó el reembolso: ${message}`);
+      throw stripeToolError(err);
     }
   }
 
@@ -144,6 +152,16 @@ export async function refundPayment(
     },
   });
 
+  // El dinero ya se devolvió: un fallo aquí se registra, pero no puede dar por
+  // fallido el reembolso.
+  if (newStatus === "refunded") {
+    try {
+      await voidAgreementAfterFullRefund(payment, { id: actingUser.id, role: actingUser.role });
+    } catch (err) {
+      console.error("[mcp-server] refund_payment: no se pudo cancelar el contrato o la solicitud", err);
+    }
+  }
+
   // Capa E: notifica al arrendatario (pagador) que su pago fue reembolsado.
   // Efecto secundario no crítico: un fallo aquí no revierte el reembolso ya aplicado.
   try {
@@ -175,16 +193,7 @@ export async function refundPayment(
  * Se muestra al cliente en el 1er paso para que el humano vea monto y saldo.
  */
 export async function refundPreview(args: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const paymentId = typeof args.paymentId === "string" ? args.paymentId : "";
-  if (!paymentId) throw new ToolError("paymentId es requerido");
-
-  const payment = await Payment.findOne({ id: paymentId }).lean();
-  if (!payment) throw new ToolError("Pago no encontrado");
-
-  const alreadyRefunded = payment.refundedAmount ?? 0;
-  const refundable = round2(payment.amount - alreadyRefunded);
-  const requested = typeof args.amount === "number" ? round2(args.amount) : refundable;
-  const maxAmount = config.refundMaxAmount;
+  const { payment, body, alreadyRefunded, refundable, requested } = await checkRefund(args);
 
   return {
     paymentId: payment.id,
@@ -193,9 +202,8 @@ export async function refundPreview(args: Record<string, unknown>): Promise<Reco
     alreadyRefunded,
     refundable,
     requested,
-    reason: typeof args.reason === "string" ? args.reason : undefined,
-    exceedsLimit: maxAmount != null && requested > maxAmount,
-    limit: maxAmount ?? null,
+    reason: body.reason,
+    limit: config.refundMaxAmount ?? null,
   };
 }
 
@@ -208,7 +216,7 @@ export const refundPaymentTool: ToolDefinition<typeof refundPaymentInput> = {
   name: "refund_payment",
   title: "Reembolsar pago (admin)",
   description:
-    "Emite un reembolso total o parcial de un pago pagado (solo admin). Acción sensible: la 1ª llamada devuelve una vista previa y un confirmationToken; el reembolso se aplica al repetir la llamada con ese token. Devuelve el estado del pago y el reembolso aplicado.",
+    "Emite un reembolso total o parcial de un pago pagado (solo admin). Un reembolso total cancela además el contrato (si no ha terminado) y la solicitud. Acción sensible: la 1ª llamada devuelve una vista previa y un confirmationToken; el reembolso se aplica al repetir la llamada con ese token. Devuelve el estado del pago y el reembolso aplicado.",
   inputSchema: refundPaymentInput,
   requires: "admin",
   sensitive: {

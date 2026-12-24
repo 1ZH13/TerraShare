@@ -13,25 +13,30 @@ const deleteLandInput = {
 
 export type DeleteLandInput = z.infer<z.ZodObject<typeof deleteLandInput>>;
 
+/** Terreno que se puede eliminar; lo comparten la vista previa y la acción. */
+async function findDeletableLand(rawInput: unknown, actingUser: { id: string; role: string }) {
+  const { landId } = z.object(deleteLandInput).parse(rawInput ?? {});
+
+  const land = await Land.findOne({ id: landId, deletedAt: null }).lean();
+  if (!land) throw new ToolError("Terreno no encontrado");
+
+  if (!canMutateLand(actingUser as never, land)) {
+    throw new ToolError("No autorizado para eliminar este terreno");
+  }
+  return land;
+}
+
 export async function deleteLand(
   rawInput: unknown,
   actingUser: { id: string; role: string },
 ): Promise<Record<string, unknown>> {
-  const schema = z.object(deleteLandInput);
-  const input = schema.parse(rawInput ?? {});
-
-  const current = await Land.findOne({ id: input.landId, deletedAt: null }).lean();
-  if (!current) throw new ToolError("Terreno no encontrado");
-
-  if (!canMutateLand(actingUser as never, { ownerId: current.ownerId } as never)) {
-    throw new ToolError("No autorizado para eliminar este terreno");
-  }
+  const current = await findDeletableLand(rawInput, actingUser);
 
   // Soft-delete: no se borra físicamente. Se marca con `deletedAt` y se
   // pasa a `inactive` (sale del catálogo público), de modo que sea recuperable.
   const now = new Date();
   await Land.updateOne(
-    { id: input.landId },
+    { id: current.id },
     { $set: { status: "inactive", deletedAt: now, updatedAt: now } },
   );
 
@@ -41,7 +46,7 @@ export async function deleteLand(
     actorRole: actingUser.role as "user" | "admin",
     entity: "land",
     action: "deleted",
-    entityId: input.landId,
+    entityId: current.id,
   });
 
   // Capa E: notifica al dueño que su terreno fue retirado.
@@ -58,16 +63,17 @@ export async function deleteLand(
     console.error("[mcp-server] delete_land: fallo al notificar al dueño", err);
   }
 
-  return { deleted: true, landId: input.landId, recoverable: true };
+  return { deleted: true, landId: current.id, recoverable: true };
 }
 
 /**
  * Vista previa (capa B): resume el terreno a eliminar SIN borrarlo.
  */
-export async function deleteLandPreview(args: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const { landId } = z.object(deleteLandInput).parse(args ?? {});
-  const land = await Land.findOne({ id: landId, deletedAt: null }).lean();
-  if (!land) throw new ToolError("Terreno no encontrado");
+export async function deleteLandPreview(
+  args: Record<string, unknown>,
+  actingUser: { id: string; role: string },
+): Promise<Record<string, unknown>> {
+  const land = await findDeletableLand(args, actingUser);
   return {
     landId: land.id,
     title: land.title,
@@ -85,7 +91,7 @@ export const deleteLandTool: ToolDefinition<typeof deleteLandInput> = {
   inputSchema: deleteLandInput,
   requires: "user",
   sensitive: {
-    preview: (args) => deleteLandPreview(args),
+    preview: (args, ctx) => deleteLandPreview(args, ctx.actingUser!),
   },
   handler: async (args, ctx) => {
     const actingUser = ctx.actingUser!;

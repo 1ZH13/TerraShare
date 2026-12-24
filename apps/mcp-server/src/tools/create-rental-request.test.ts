@@ -38,6 +38,16 @@ beforeEach(async () => {
 });
 
 describe("create_rental_request tool (HU-70)", () => {
+  it("audita con el rol de quien la crea", async () => {
+    const alquiler = await createRentalRequest(rentalInput(), "user_admin", "admin");
+    const venta = await createRentalRequest({ landId: "land_b", operation: "venta", offerAmount: 1000 }, "user_admin", "admin");
+
+    for (const { id } of [alquiler, venta]) {
+      const event = await AuditEvent.findOne({ entityId: id }).lean();
+      expect(event).toMatchObject({ actorId: "user_admin", actorRole: "admin" });
+    }
+  });
+
   it("crea una solicitud de alquiler en pending_owner a nombre del arrendatario", async () => {
     const rr = await createRentalRequest(rentalInput(), TENANT);
 

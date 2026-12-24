@@ -1,19 +1,21 @@
 import { z } from "zod";
 import { AuditEvent } from "@backend/db/schemas";
 import { canAccessAuditEvents } from "@backend/lib/auth-helpers";
+import { findPage, paginationInput, type PagedResult, type PageRequest } from "../lib/pagination";
 import { ToolError, type ToolDefinition } from "./define-tool";
 
 export const listAuditEventsInput = {
   entity: z.enum(["auth", "user", "land", "rental_request", "contract", "payment", "chat", "report", "webhook", "backup"]).optional().describe("Filtrar por tipo de entidad"),
   action: z.enum(["created", "updated", "deleted", "approved", "rejected", "cancelled", "paid", "refunded", "signed", "completed", "status_changed", "verified"]).optional().describe("Filtrar por tipo de acción"),
+  ...paginationInput,
 };
 
-export async function listAuditEvents(rawInput: {
+export async function listAuditEvents(rawInput: PageRequest & {
   actingUserId: string | null;
   actingUserRole?: string;
   entity?: string;
   action?: string;
-}): Promise<{ items: Record<string, unknown>[]; total: number }> {
+}): Promise<PagedResult> {
   if (!rawInput.actingUserId) {
     throw new ToolError("Se requiere un usuario autenticado");
   }
@@ -26,13 +28,7 @@ export async function listAuditEvents(rawInput: {
   if (rawInput.entity) query.entity = rawInput.entity;
   if (rawInput.action) query.action = rawInput.action;
 
-  const docs = await AuditEvent.find(query).sort({ createdAt: -1 }).lean();
-  const items = (docs as unknown as Record<string, unknown>[]).map((d) => {
-    const { _id, __v, ...rest } = d;
-    return rest;
-  });
-
-  return { items, total: items.length };
+  return findPage(AuditEvent, query, rawInput);
 }
 
 export const listAuditEventsTool: ToolDefinition<typeof listAuditEventsInput> = {
@@ -47,5 +43,7 @@ export const listAuditEventsTool: ToolDefinition<typeof listAuditEventsInput> = 
       actingUserRole: ctx.actingUser?.role,
       entity: args.entity as string | undefined,
       action: args.action as string | undefined,
+      page: args.page as number | undefined,
+      pageSize: args.pageSize as number | undefined,
     }),
 };

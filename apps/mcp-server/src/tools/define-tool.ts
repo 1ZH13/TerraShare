@@ -2,7 +2,7 @@ import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/m
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z, type ZodRawShape } from "zod";
 
-import type { ToolContext } from "../context";
+import type { ContextSource, ToolContext } from "../context";
 import { consumeToken, issueToken } from "./confirmation-store";
 
 /**
@@ -21,6 +21,25 @@ import { consumeToken, issueToken } from "./confirmation-store";
 
 /** Error de negocio en una tool → se devuelve como resultado de error legible. */
 export class ToolError extends Error {}
+
+/**
+ * Texto que ve el cliente. Solo se cuentan los errores de negocio y los de
+ * validación; el mensaje de cualquier otro fallo puede llevar datos internos.
+ */
+function describeError(err: unknown): string {
+  if (err instanceof ToolError) return err.message;
+
+  // Por nombre y no con `instanceof`: `shared` usa su propia copia de Zod.
+  const { name, issues } = (err ?? {}) as Partial<z.ZodError>;
+  if (name === "ZodError" && Array.isArray(issues)) {
+    const details = issues.map(({ path, message }) =>
+      path.length > 0 ? `${path.join(".")}: ${message}` : message,
+    );
+    return `Datos no válidos. ${details.join("; ")}`;
+  }
+
+  return "Error interno del servidor. Inténtalo de nuevo; si continúa, revisa el registro del servidor.";
+}
 
 export type ToolAccess = "public" | "user" | "admin";
 
@@ -74,6 +93,9 @@ function fail(message: string): ToolResult {
 function checkAccess(requires: ToolAccess, ctx: ToolContext): string | null {
   if (requires === "public") return null;
   if (!ctx.actingUser) {
+    if (ctx.unknownUserId) {
+      return `El usuario configurado en MCP_ACTING_USER_ID ('${ctx.unknownUserId}') no existe en la base de datos.`;
+    }
     return "Esta tool requiere un usuario autenticado. Configura MCP_ACTING_USER_ID en el servidor.";
   }
   if (ctx.actingUser.status === "blocked") {
@@ -147,10 +169,17 @@ async function runSensitive<Shape extends ZodRawShape>(
   return ok(await def.handler(toolArgs, ctx));
 }
 
+const running = new Set<Promise<unknown>>();
+
+/** Termina cuando no queda ninguna tool a medias (p. ej. un reembolso en curso). */
+export async function waitForRunningTools(): Promise<void> {
+  while (running.size > 0) await Promise.allSettled(running);
+}
+
 /** Registra una tool en el servidor MCP aplicando el andamiaje común. */
 export function registerTool<Shape extends ZodRawShape>(
   server: McpServer,
-  ctx: ToolContext,
+  context: ContextSource,
   def: ToolDefinition<Shape>,
 ): void {
   const requires = def.requires ?? "public";
@@ -164,8 +193,15 @@ export function registerTool<Shape extends ZodRawShape>(
   // El SDK ya valida los args contra `inputSchema` antes de llamar al callback;
   // aquí los tratamos como `Record<string, unknown>` (las tools los consumen con
   // su propio tipado). El cast salva la varianza del genérico del SDK.
-  const callback = (async (args: Record<string, unknown>): Promise<ToolResult> => {
+  const run = async (args: Record<string, unknown>): Promise<ToolResult> => {
     try {
+      const resolved = typeof context === "function" ? await context() : context;
+      // En una tool pública, quien está bloqueado es un visitante más, como en la API.
+      const ctx: ToolContext =
+        requires === "public" && resolved.actingUser?.status === "blocked"
+          ? { actingUser: null }
+          : resolved;
+
       const denied = checkAccess(requires, ctx);
       if (denied) return fail(denied);
 
@@ -176,15 +212,16 @@ export function registerTool<Shape extends ZodRawShape>(
       const data = await def.handler(args, ctx);
       return ok(data);
     } catch (err) {
-      const message = err instanceof ToolError
-        ? err.message
-        : err instanceof Error
-          ? err.message
-          : "Error interno de la tool";
       // stderr: stdout es el canal JSON-RPC del protocolo.
       console.error(`[mcp-server] tool '${def.name}' error:`, err);
-      return fail(message);
+      return fail(describeError(err));
     }
+  };
+
+  const callback = ((args: Record<string, unknown>) => {
+    const call = run(args).finally(() => running.delete(call));
+    running.add(call);
+    return call;
   }) as unknown as ToolCallback<Shape>;
 
   server.registerTool(

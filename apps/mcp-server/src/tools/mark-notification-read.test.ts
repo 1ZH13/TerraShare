@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { markNotificationRead } from "./mark-notification-read";
 
-describe("mark_notification_read tool (HU-91)", () => {
+describe("mark_notification_read tool (HU-85)", () => {
   it("marca una notificación como leída", async () => {
     const result = await markNotificationRead({
       notificationId: "notif_seed_01",

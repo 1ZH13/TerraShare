@@ -5,12 +5,9 @@ import { canReadNotification } from "@backend/lib/auth-helpers";
 import { ToolError, type ToolDefinition } from "./define-tool";
 
 /**
- * Tool HU-91: Marcar notificación como leída. Cambia el estado
+ * Tool HU-85: Marcar notificación como leída. Cambia el estado
  * de una notificación a leída y registra la fecha de lectura.
- *
- * NOTA: Esta tool consulta MongoDB directamente. El endpoint REST equivalente
- * (PATCH /notifications/:id/read) usa un store in-memory. Hasta que REST migre
- * a Mongo, las notificaciones creadas vía REST no estarán disponibles aquí.
+ * Es la misma colección que usa `PATCH /notifications/:id/read`.
  */
 
 export const markNotificationReadInput = {
