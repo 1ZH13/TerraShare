@@ -131,7 +131,8 @@ describe("create_rental_request tool (HU-70)", () => {
 
     it("rechaza un período que empieza en el pasado", async () => {
     const past = rentalInput({ period: { startDate: "2020-01-01", endDate: "2099-12-01" } });
-    await expect(createRentalRequest(past, TENANT)).rejects.toThrow("no puede ser anterior a hoy");
+    const error = await createRentalRequest(past, TENANT).catch((err: Error) => err);
+    expect((error as Error).message).toContain("no puede ser anterior a hoy");
   });
 
   it("bloquea un período que solapa", async () => {

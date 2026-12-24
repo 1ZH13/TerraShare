@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach } from "bun:test";
 
-import { Land, Notification, RentalRequest, User } from "@backend/db/schemas";
+import { Land, Notification, Payment, RentalRequest, User } from "@backend/db/schemas";
 import { updateRentalRequestStatus } from "./update-rental-request-status";
 
 const ownerUser = { id: "user_seed", role: "user" };
@@ -79,6 +79,17 @@ describe("update_rental_request_status tool (HU-72)", () => {
   it("tenant cancela su propia solicitud", async () => {
     const res = await updateRentalRequestStatus({ requestId: "req_pending", nextStatus: "cancelled" }, tenantUser);
     expect((res as { status: string }).status).toBe("cancelled");
+  });
+
+  it("no cancela una solicitud que ya tiene un pago cobrado", async () => {
+    await Payment.create({ id: "pay_cancel_mcp", rentalRequestId: "req_approved", amount: 10, currency: "USD", status: "paid" });
+    const error = await updateRentalRequestStatus(
+      { requestId: "req_approved", nextStatus: "cancelled" },
+      tenantUser,
+    ).catch((err: Error) => err);
+    await Payment.deleteOne({ id: "pay_cancel_mcp" });
+    expect((error as Error).message).toContain("pago en curso");
+    expect((await RentalRequest.findOne({ id: "req_approved" }).lean())?.status).toBe("approved");
   });
 
   it("tenant NO puede aprobar (solo owner/admin)", async () => {
