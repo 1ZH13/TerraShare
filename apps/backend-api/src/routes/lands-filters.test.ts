@@ -58,6 +58,47 @@ describe("GET /lands — filtros en el servidor", () => {
     ]);
   });
 
+  it("ordena y pagina sin repetir ni saltarse terrenos, también con precios iguales", async () => {
+    await Land.updateMany({ status: "active" }, { "priceRule.pricePerMonth": 900 });
+    await Land.updateOne({ id: "lf_boquete" }, { "priceRule.pricePerMonth": 50 });
+    const { totalItems } = (await requestJson("/api/v1/lands?pageSize=1")).payload.data.pagination;
+    const seen: string[] = [];
+    for (let page = 1; page <= totalItems; page++) {
+      const { payload } = await requestJson(`/api/v1/lands?sort=price&order=asc&pageSize=1&page=${page}`);
+      seen.push(...ids(payload));
+    }
+    expect(seen[0]).toBe("lf_boquete");
+    expect(new Set(seen).size).toBe(totalItems);
+    const { payload } = await requestJson(`/api/v1/lands?pageSize=1&page=${totalItems + 1}`);
+    expect(payload.data).toMatchObject({ items: [], pagination: { totalItems, totalPages: totalItems } });
+  });
+
+  it("ordena por área y por fecha en los dos sentidos", async () => {
+    await Land.updateOne({ id: "lf_venta" }, { area: 0.5 });
+    await Land.updateOne({ id: "lf_ambas" }, { area: 99999 });
+    const first = async (params: string) =>
+      ids((await requestJson(`/api/v1/lands?pageSize=1&${params}`)).payload)[0];
+    expect(await first("sort=area&order=asc")).toBe("lf_venta");
+    expect(await first("sort=area&order=desc")).toBe("lf_ambas");
+
+    const { payload } = await requestJson("/api/v1/lands?pageSize=100");
+    const dates = payload.data.items.map((l: { createdAt: string }) => Date.parse(l.createdAt));
+    expect(dates).toEqual([...dates].sort((a, b) => b - a));
+  });
+
+  it("filtra por distrito, también sin tildes", async () => {
+    const { payload } = await requestJson("/api/v1/lands?district=penonome&pageSize=100");
+    expect(ids(payload)).toContain("lf_alquiler");
+    expect(ids(payload)).not.toContain("lf_boquete");
+  });
+
+  it("la búsqueda por distancia sigue filtrando y contando", async () => {
+    await Land.updateOne({ id: "lf_boquete" }, { "location.lat": 8.78, "location.lng": -82.43 });
+    const { payload } = await requestJson("/api/v1/lands?lat=8.78&lng=-82.44&radius=5");
+    expect(ids(payload)).toEqual(["lf_boquete"]);
+    expect(payload.data.pagination.totalItems).toBe(1);
+  });
+
   it("solo devuelve terrenos publicados", async () => {
     const { payload } = await requestJson("/api/v1/lands?pageSize=100");
     expect(ids(payload)).not.toContain("lf_borrador");

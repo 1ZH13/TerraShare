@@ -137,7 +137,7 @@ describe("lands routes", () => {
         title: "Terreno en venta",
         area: 80,
         allowedUses: ["agricultura"],
-        location: { province: "Chiriquí", district: "Boquete" },
+        location: { province: "Chiriquí", district: "Boquete", lat: 8.78, lng: -82.43 },
         priceRule: { currency: "USD", pricePerMonth: 900 },
         operation: "venta",
         salePrice: 175000,
@@ -159,6 +159,7 @@ describe("lands routes", () => {
     });
     expect(fetched.payload.data.operation).toBe("venta");
     expect(fetched.payload.data.salePrice).toBe(175000);
+    expect(fetched.payload.data.location).toMatchObject({ lat: 8.78, lng: -82.43 });
   });
 
   // Si no se envía operación, por defecto es alquiler.
