@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ZodRawShape } from "zod";
 
 import { config } from "./config";
-import type { ToolContext } from "./context";
+import type { ContextSource } from "./context";
 import { registerTool, type ToolDefinition } from "./tools/define-tool";
 import { createLandTool } from "./tools/create-land";
 import { createRentalRequestTool } from "./tools/create-rental-request";
@@ -77,7 +77,7 @@ const TOOLS: ToolDefinition<ZodRawShape>[] = [
   // HU-64..HU-92: añadir aquí cada nueva tool.
 ];
 
-export function createServer(ctx: ToolContext): McpServer {
+export function createServer(context: ContextSource): McpServer {
   const server = new McpServer(
     { name: config.serverName, version: config.serverVersion },
     {
@@ -90,7 +90,7 @@ export function createServer(ctx: ToolContext): McpServer {
   );
 
   for (const tool of TOOLS) {
-    registerTool(server, ctx, tool);
+    registerTool(server, context, tool);
   }
 
   return server;

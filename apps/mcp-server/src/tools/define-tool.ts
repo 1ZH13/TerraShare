@@ -2,7 +2,7 @@ import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/m
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z, type ZodRawShape } from "zod";
 
-import type { ToolContext } from "../context";
+import type { ContextSource, ToolContext } from "../context";
 import { consumeToken, issueToken } from "./confirmation-store";
 
 /**
@@ -74,6 +74,9 @@ function fail(message: string): ToolResult {
 function checkAccess(requires: ToolAccess, ctx: ToolContext): string | null {
   if (requires === "public") return null;
   if (!ctx.actingUser) {
+    if (ctx.unknownUserId) {
+      return `El usuario configurado en MCP_ACTING_USER_ID ('${ctx.unknownUserId}') no existe en la base de datos.`;
+    }
     return "Esta tool requiere un usuario autenticado. Configura MCP_ACTING_USER_ID en el servidor.";
   }
   if (ctx.actingUser.status === "blocked") {
@@ -150,7 +153,7 @@ async function runSensitive<Shape extends ZodRawShape>(
 /** Registra una tool en el servidor MCP aplicando el andamiaje común. */
 export function registerTool<Shape extends ZodRawShape>(
   server: McpServer,
-  ctx: ToolContext,
+  context: ContextSource,
   def: ToolDefinition<Shape>,
 ): void {
   const requires = def.requires ?? "public";
@@ -166,6 +169,13 @@ export function registerTool<Shape extends ZodRawShape>(
   // su propio tipado). El cast salva la varianza del genérico del SDK.
   const callback = (async (args: Record<string, unknown>): Promise<ToolResult> => {
     try {
+      const resolved = typeof context === "function" ? await context() : context;
+      // En una tool pública, quien está bloqueado es un visitante más, como en la API.
+      const ctx: ToolContext =
+        requires === "public" && resolved.actingUser?.status === "blocked"
+          ? { actingUser: null }
+          : resolved;
+
       const denied = checkAccess(requires, ctx);
       if (denied) return fail(denied);
 

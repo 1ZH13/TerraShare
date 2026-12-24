@@ -21,13 +21,17 @@ async function main(): Promise<void> {
   console.error(`[mcp-server] Conectado a MongoDB (${config.mongoUri.replace(/\/\/[^@]*@/, "//***@")})`);
 
   const ctx = await buildToolContext();
-  console.error(
-    ctx.actingUser
-      ? `[mcp-server] Actuando como ${ctx.actingUser.clerkUserId} (rol: ${ctx.actingUser.role})`
-      : "[mcp-server] Sin identidad (MCP_ACTING_USER_ID no configurado): solo tools públicas",
-  );
+  if (ctx.actingUser) {
+    console.error(`[mcp-server] Actuando como ${ctx.actingUser.clerkUserId} (rol: ${ctx.actingUser.role})`);
+  } else if (ctx.unknownUserId) {
+    console.error(
+      `[mcp-server] MCP_ACTING_USER_ID es '${ctx.unknownUserId}', pero ese usuario no existe: solo tools públicas`,
+    );
+  } else {
+    console.error("[mcp-server] Sin identidad (MCP_ACTING_USER_ID no configurado): solo tools públicas");
+  }
 
-  const server = createServer(ctx);
+  const server = createServer(buildToolContext);
   const transport = new StdioServerTransport();
   await server.connect(transport);
 
