@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useClerk, useUser } from "@clerk/clerk-react";
@@ -7,10 +7,9 @@ import type { BuscoOfrezcoMode } from "./ui";
 import ThemeToggle from "./ThemeToggle";
 import BackLink from "./BackLink";
 import { getDisplayName, isAdminUser } from "./authDisplay";
+import { useMarketMode } from "../hooks/useMarketMode";
 import type { UserMenuItem } from "./ui";
 import "../pages/app-shell.css";
-
-const MODE_STORAGE_KEY = "terrashare-mode";
 
 export interface AppLayoutContext {
   mode: BuscoOfrezcoMode;
@@ -24,11 +23,6 @@ export function useAppMode(): AppLayoutContext {
   const ctx = useContext(AppModeContext);
   if (!ctx) throw new Error("useAppMode debe usarse dentro de <AppLayout>");
   return ctx;
-}
-
-function readStoredMode(): BuscoOfrezcoMode {
-  const stored = typeof window !== "undefined" ? window.localStorage.getItem(MODE_STORAGE_KEY) : null;
-  return stored === "ofrezco" ? "ofrezco" : "busco";
 }
 
 function BrandMark() {
@@ -72,14 +66,11 @@ export default function AppLayout({
   const navigate = useNavigate();
   const { user } = useUser();
   const { signOut } = useClerk();
-  const [mode, setModeState] = useState<BuscoOfrezcoMode>(readStoredMode);
+  const { mode, setMode: saveMode } = useMarketMode();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const setMode = (next: BuscoOfrezcoMode) => {
-    setModeState(next);
-    // TODO: persistir el modo (Busco/Ofrezco) en el perfil del usuario.
-    // Por ahora se guarda localmente para que sobreviva a recargas.
-    window.localStorage.setItem(MODE_STORAGE_KEY, next);
+    saveMode(next);
     // Solo el inicio pinta algo distinto según el modo. Desde el catálogo el
     // conmutador parecía roto: cambiaba de pestaña activa y nada más.
     // Estando ya en el inicio no se navega, o cada clic apilaría una entrada
