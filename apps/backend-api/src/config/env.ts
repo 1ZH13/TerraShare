@@ -70,6 +70,10 @@ export const env = {
   get clerkSimulated() {
     return process.env.CLERK_SIMULATED === "true";
   },
+  /** Cuenta administradora del Clerk de mentira. Sin `CLERK_SIMULATED` no se usa. */
+  get clerkSimulatedAdminId() {
+    return process.env.CLERK_SIMULATED_ADMIN_ID || undefined;
+  },
   get clerkBackendConfigured() {
     return !!process.env.CLERK_SECRET_KEY;
   },

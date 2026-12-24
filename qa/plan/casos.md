@@ -18,6 +18,12 @@ La prueba de cada caso y su estado están en la [matriz](matriz.md).
 | ALQ-09 | Alta | Firmar y completar el contrato | Pasa de borrador a activo y a completado |
 | ALQ-10 | Alta | Cancelar con la página de pago abierta | El pago se cierra; si ya se está cobrando, no se cancela |
 
+## Sesión
+
+| Caso | Prioridad | Pasos | Resultado esperado |
+|---|---|---|---|
+| SES-01 | Alta | Abrir el inicio sin sesión, probar un correo desconocido y entrar con una cuenta | Pide sesión, muestra el error y después entra |
+
 ## Permisos
 
 | Caso | Prioridad | Pasos | Resultado esperado |

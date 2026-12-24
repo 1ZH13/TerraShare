@@ -40,7 +40,7 @@ vea ni cambie lo que no le corresponde.
 | Navegador | Playwright | En uso |
 | Colecciones de API | Postman y Newman | En uso |
 | Contratos y flujos de API | Karate | En uso |
-| Aceptación con Screenplay | Selenium y Serenity BDD | Pendiente |
+| Aceptación con Screenplay | Selenium y Serenity BDD | En uso |
 | Carga | k6 | Pendiente |
 
 ## Criterios de entrada

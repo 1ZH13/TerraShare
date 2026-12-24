@@ -132,7 +132,7 @@ export default function NotificationsPage() {
                   <Icon size={20} />
                 </span>
                 <div className="ntf-item__body">
-                  <div className="ntf-item__text">{text}</div>
+                  <div data-testid="notification-title" className="ntf-item__text">{text}</div>
                   <div className="ntf-item__time">{relativeTime(n.createdAt)}</div>
                 </div>
                 {!n.read && <span className="ntf-item__dot" aria-hidden="true" />}

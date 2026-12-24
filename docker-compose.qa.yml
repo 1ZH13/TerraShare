@@ -21,6 +21,7 @@ services:
       CLERK_ISSUER: ${CLERK_ISSUER:-https://clerk.invalid}
       # Sin clave de Clerk: eliminar una cuenta aquí nunca borra una real.
       CLERK_SIMULATED: "true"
+      CLERK_SIMULATED_ADMIN_ID: ${SEED_ADMIN_CLERK_ID:-}
       CORS_ALLOWED_ORIGINS: http://localhost:8180
       # Alto para las pruebas de carga; bájalo para probar el límite.
       RATE_LIMIT_IP_PER_MINUTE: ${QA_RATE_LIMIT_IP_PER_MINUTE:-100000}
