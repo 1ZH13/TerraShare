@@ -1,7 +1,6 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import type { ClerkClient } from "@clerk/backend";
 
-import { env } from "../config/env";
 import {
   __clearClerkUserProfileCache,
   __setClerkClientForTests,
@@ -50,7 +49,7 @@ describe("mapClerkClaimsToAuthUser", () => {
 });
 
 interface FakeUserShape {
-  primaryEmailAddress: { emailAddress: string } | null;
+  primaryEmailAddress: { emailAddress: string; verification?: { status: string } } | null;
   fullName: string | null;
   primaryPhoneNumber: { phoneNumber: string } | null;
   publicMetadata?: Record<string, unknown>;
@@ -272,23 +271,63 @@ describe("resolveClerkAuthUser", () => {
     expect(counter.calls).toBe(1);
   });
 
-  it("promotes to admin when the enriched email matches the seed", async () => {
-    const counter = { calls: 0 };
-    __setClerkClientForTests(
-      fakeClerkClient(
-        {
-          primaryEmailAddress: { emailAddress: env.adminSeedEmail },
-          fullName: "Seed Admin",
-          primaryPhoneNumber: null,
-        },
-        counter,
-      ),
-    );
+  describe("correo de administrador inicial (ADMIN_SEED_EMAIL)", () => {
+    const SEED = "duena@example.com";
+    const original = process.env.ADMIN_SEED_EMAIL;
 
-    const user = await resolveClerkAuthUser({ sub: "user_seed_admin" });
+    beforeEach(() => {
+      process.env.ADMIN_SEED_EMAIL = "Duena@Example.com";
+    });
+    afterEach(() => {
+      if (original === undefined) delete process.env.ADMIN_SEED_EMAIL;
+      else process.env.ADMIN_SEED_EMAIL = original;
+    });
 
-    expect(user.email).toBe(env.adminSeedEmail);
-    expect(user.role).toBe("admin");
+    const useClerkUser = (emailAddress: string, status: string) =>
+      __setClerkClientForTests(
+        fakeClerkClient(
+          {
+            primaryEmailAddress: { emailAddress, verification: { status } },
+            fullName: "Cuenta",
+            primaryPhoneNumber: null,
+          },
+          { calls: 0 },
+        ),
+      );
+
+    it("da el rol si Clerk tiene el correo verificado", async () => {
+      useClerkUser(SEED, "verified");
+      const user = await resolveClerkAuthUser({ sub: "user_seed_admin" });
+
+      expect(user.email).toBe(SEED);
+      expect(user.role).toBe("admin");
+    });
+
+    it("no lo da si el correo está sin verificar", async () => {
+      useClerkUser(SEED, "unverified");
+      expect((await resolveClerkAuthUser({ sub: "user_unverified" })).role).toBe("user");
+    });
+
+    it("con el correo en el token, también exige que esté verificado", async () => {
+      const claims = { sub: "user_token", email: SEED, full_name: "Cuenta", role: "user" };
+      expect((await resolveClerkAuthUser(claims)).role).toBe("user");
+
+      useClerkUser(SEED, "verified");
+      expect((await resolveClerkAuthUser(claims)).role).toBe("admin");
+
+      // El verificado en Clerk es otro correo, no el que dice el token.
+      useClerkUser("otra@example.com", "verified");
+      expect((await resolveClerkAuthUser(claims)).role).toBe("user");
+    });
+
+    it("sin configurar, ningún correo da el rol", async () => {
+      for (const value of [undefined, ""]) {
+        if (value === undefined) delete process.env.ADMIN_SEED_EMAIL;
+        else process.env.ADMIN_SEED_EMAIL = value;
+        useClerkUser("terradmin@gmail.com", "verified");
+        expect((await resolveClerkAuthUser({ sub: "user_old_seed" })).role).toBe("user");
+      }
+    });
   });
 
   it("degrades to fallbacks when Clerk is not configured", async () => {

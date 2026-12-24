@@ -516,11 +516,11 @@ sesión y `/dashboard/admin`, rol admin.
 
 La contraseña de la cuenta admin de desarrollo **no se documenta aquí**:
 las credenciales en claro no deben vivir en documentación versionada. La cuenta
-la gestiona Clerk; el rol admin se asigna por email (`ADMIN_SEED_EMAIL`) o por
-`public_metadata.role`.
+la gestiona Clerk; el rol admin se asigna con `public_metadata.role`. Para la
+primera cuenta se puede usar `ADMIN_SEED_EMAIL`, que exige el correo verificado.
 
 **Reglas obligatorias antes de producción:**
-- Configurar `ADMIN_SEED_EMAIL` con una cuenta real y controlada.
+- Dejar `ADMIN_SEED_EMAIL` vacío o con una cuenta real y controlada.
 - Rotar cualquier contraseña de desarrollo.
 - No usar credenciales temporales ni compartirlas en documentación/pública.
 - Verificar que `ALLOW_DEV_AUTH_BYPASS=false` en producción (ver [SECURITY_CONFIG.md](SECURITY_CONFIG.md)).

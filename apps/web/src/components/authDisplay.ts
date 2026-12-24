@@ -17,7 +17,5 @@ export function getDisplayName(user: ClerkUserLike | null | undefined): string {
 }
 
 export function isAdminUser(user: ClerkUserLike | null | undefined): boolean {
-  const role = user?.publicMetadata?.role;
-  const email = user?.emailAddresses?.[0]?.emailAddress?.toLowerCase();
-  return role === "admin" || email === "terradmin@gmail.com";
+  return user?.publicMetadata?.role === "admin";
 }

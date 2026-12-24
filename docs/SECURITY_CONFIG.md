@@ -30,8 +30,9 @@ Los headers de bypass solo se aceptan cuando el bypass está activo.
 ## Credenciales de admin
 
 - La contraseña de admin de desarrollo **no se documenta** en el repo.
-- El rol admin se asigna por `ADMIN_SEED_EMAIL` o por `public_metadata.role` en Clerk.
-- `ADMIN_SEED_EMAIL` debe apuntar a una cuenta que controles.
+- El rol admin se asigna con `public_metadata.role` en Clerk.
+- `ADMIN_SEED_EMAIL` es opcional y no tiene valor por defecto: da el rol en la API a
+  la primera cuenta, solo si Clerk tiene ese correo verificado.
 
 ## Verificación de webhooks de Stripe
 
@@ -50,5 +51,5 @@ sin Docker). Con Docker Compose, confirmar:
 
 - [ ] `CORS_ALLOWED_ORIGINS` con el origen de la web
 - [ ] `STRIPE_WEBHOOK_SECRET` configurado, si se usan pagos
-- [ ] `ADMIN_SEED_EMAIL` con una cuenta controlada
+- [ ] `ADMIN_SEED_EMAIL` vacío o con una cuenta controlada
 - [ ] `REQUIRE_ADMIN_MFA=false` si la cuenta admin no tiene 2FA

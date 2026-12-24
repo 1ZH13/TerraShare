@@ -84,12 +84,19 @@ function mapPhone(claims: ClaimRecord): string | undefined {
   return undefined;
 }
 
+/** ¿Es el correo de administrador inicial? Si no se configura, no lo es ninguno. */
+function isSeedEmail(email: string): boolean {
+  return env.adminSeedEmail !== undefined && email === env.adminSeedEmail;
+}
+
 export function mapClerkClaimsToAuthUser(payload: JWTPayload): AuthContextUser {
   const claims = payload as ClaimRecord;
   const clerkUserId = typeof claims.sub === "string" ? claims.sub : "unknown_sub";
   const email = mapEmail(claims).toLowerCase();
   const explicitRole = readClaim(claims, "role") ?? readPublicMetadata(claims, "role");
-  const role = email === env.adminSeedEmail ? "admin" : mapRole(explicitRole);
+  // Un correo sin verificar lo puede escribir cualquiera al registrarse.
+  const emailVerified = readClaim(claims, "email_verified") === true;
+  const role = isSeedEmail(email) && emailVerified ? "admin" : mapRole(explicitRole);
   const status = mapStatus(readPublicMetadata(claims, "status"));
   const mfaVerified = readClaim(claims, "mfa_verified") === true;
 
@@ -113,7 +120,7 @@ export function mapClerkClaimsToAuthUser(payload: JWTPayload): AuthContextUser {
  * enriquece el usuario con un fetch a la Clerk Backend API usando el `sub`.
  *
  * El perfil obtenido se superpone sobre los claims y se re-mapea, de modo que
- * la lógica de rol (admin por email semilla o por `publicMetadata.role`) vuelve
+ * la lógica de rol (`publicMetadata.role` o el correo inicial verificado) vuelve
  * a evaluarse con los datos reales. Si Clerk no está configurado o el fetch
  * falla, degrada al mapeo puro.
  */
@@ -144,7 +151,11 @@ export async function resolveClerkAuthUser(
   // una consulta extra.
   const needsMfa = base.role === "admin" && readClaim(claims, "mfa_verified") === undefined;
 
-  if (!needsEmail && !needsName && hasRoleClaim && !needsMfa) {
+  // El token puede traer el correo inicial sin decir si está verificado.
+  const needsVerification =
+    isSeedEmail(base.email) && readClaim(claims, "email_verified") === undefined;
+
+  if (!needsEmail && !needsName && hasRoleClaim && !needsMfa && !needsVerification) {
     return base;
   }
 
@@ -156,6 +167,13 @@ export async function resolveClerkAuthUser(
   const enrichedClaims: ClaimRecord = { ...claims };
   if (needsEmail && profile.email) {
     enrichedClaims.email = profile.email;
+  }
+  // Solo vale si el correo verificado en Clerk es el mismo que se está usando.
+  if (
+    readClaim(claims, "email_verified") === undefined &&
+    (needsEmail || profile.email?.toLowerCase() === base.email)
+  ) {
+    enrichedClaims.email_verified = profile.emailVerified === true;
   }
   if (needsName && profile.fullName) {
     enrichedClaims.full_name = profile.fullName;

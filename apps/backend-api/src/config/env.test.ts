@@ -40,7 +40,7 @@ describe("env validation", () => {
     });
     expect(result.ALLOW_DEV_AUTH_BYPASS).toBeUndefined();
     expect(result.WHATSAPP_CONTACT_ENABLED).toBe("false");
-    expect(result.ADMIN_SEED_EMAIL).toBe("terradmin@gmail.com");
+    expect(result.ADMIN_SEED_EMAIL).toBeUndefined();
   });
 
   it("allowDevAuthBypass es true en desarrollo por defecto", () => {
