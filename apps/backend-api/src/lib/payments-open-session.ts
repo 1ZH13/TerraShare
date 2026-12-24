@@ -1,16 +1,16 @@
 import type Stripe from "stripe";
 
-import { Payment } from "../db/schemas";
+import { Payment, type PaymentStatus } from "../db/schemas";
 import { RESUMABLE_STATUSES } from "./payments-open-intent";
 
 /** Prefijo de las sesiones simuladas, que Stripe no conoce. */
 export const DEV_SESSION_PREFIX = "cs_dev_";
 
 /** Un pago `failed` sigue contando: Stripe deja reintentar en la misma sesión. */
-export const UNSETTLED_STATUSES = ["pending", "processing", "failed"];
+export const UNSETTLED_STATUSES: PaymentStatus[] = ["pending", "processing", "failed"];
 
 /** Pagos ya cobrados, aunque se haya devuelto una parte. */
-export const PAID_STATUSES = ["paid", "partially_refunded"];
+export const PAID_STATUSES: PaymentStatus[] = ["paid", "partially_refunded"];
 
 export type OpenPayment = {
   id: string;
