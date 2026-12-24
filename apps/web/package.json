@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "preview:static": "vite build && bun scripts/serve-static.mjs",
     "test:e2e": "playwright test",
-    "test:e2e:headed": "playwright test --headed"
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:qa": "playwright test --config playwright.qa.config.js"
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.61.12",
