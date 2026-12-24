@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { formatCalendarDay } from "../lib/calendar-day";
 import { shortId } from "../lib/short-id";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useUser } from "@clerk/clerk-react";
@@ -63,10 +64,7 @@ const USE_LABELS: Record<string, string> = {
 };
 
 function formatMonth(iso?: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("es-PA", { month: "short", year: "numeric" });
+  return formatCalendarDay(iso, { month: "short", year: "numeric" });
 }
 
 function formatPeriod(startDate?: string, endDate?: string): string {

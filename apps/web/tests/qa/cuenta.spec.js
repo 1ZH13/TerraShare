@@ -45,6 +45,7 @@ test("ALQ-06: el interesado cancela su solicitud y el dueño recibe el aviso", a
 
   await page.goto("/dashboard");
   const card = page.getByTestId(`sent-request-${id}`);
+  await expect(card).toContainText(/ene.* 2090/);
   await card.getByTestId("sent-request-cancel-button").click();
   await card.getByTestId("sent-request-cancel-dismiss-button").click();
   await expect(card.getByTestId("sent-request-status")).toHaveText("Pendiente");

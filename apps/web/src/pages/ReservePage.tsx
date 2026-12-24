@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import { Link, useParams, useNavigate, useLocation, useSearch } from "@tanstack/react-router";
 import { useUser } from "@clerk/clerk-react";
 import { Sprout, MapPin, Info, Check } from "lucide-react";
+import { formatCalendarDay } from "../lib/calendar-day";
 import { getLandById, createRentalRequest, adaptLand, photoSrc } from "../services/api";
 import BackLink from "../components/BackLink";
 import "./reserve.css";
@@ -278,9 +279,7 @@ export default function ReservePage() {
     );
   }
 
-  const available = land.availableFrom
-    ? new Date(land.availableFrom).toLocaleDateString("es-PA", { month: "short", year: "numeric" })
-    : "Ahora";
+  const available = formatCalendarDay(land.availableFrom, { month: "short", year: "numeric" }, "Ahora");
 
   return (
     <div className="rsv">

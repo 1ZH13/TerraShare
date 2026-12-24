@@ -24,6 +24,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { formatCalendarDay } from "../lib/calendar-day";
 import { createChat, getLandById, createReport, getOwnerPublicProfile, photoSrc, getRatingByUser, createVisit } from "../services/api";
 import BackLink from "../components/BackLink";
 import VisitModal from "../components/VisitModal";
@@ -67,10 +68,7 @@ function formatMemberSince(iso: string): string {
 }
 
 function formatAvailable(iso?: string): string {
-  if (!iso) return "Ahora";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "Ahora";
-  return d.toLocaleDateString("es-PA", { month: "short", year: "numeric" });
+  return formatCalendarDay(iso, { month: "short", year: "numeric" }, "Ahora");
 }
 
 // El backend ya aporta `operation`; alquiler por defecto si viniera vacío.

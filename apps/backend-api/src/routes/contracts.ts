@@ -282,8 +282,8 @@ contractRoutes.get("/contracts/:id/pdf", requireAuth, async (c) => {
   doc.fontSize(14).text("Terminos");
   doc.fontSize(12);
   if (contract.terms?.summary) doc.text(`Resumen: ${contract.terms.summary}`);
-  if (contract.terms?.startsAt) doc.text(`Inicio: ${new Date(contract.terms.startsAt).toLocaleDateString("es-PA")}`);
-  if (contract.terms?.endsAt) doc.text(`Fin: ${new Date(contract.terms.endsAt).toLocaleDateString("es-PA")}`);
+  if (contract.terms?.startsAt) doc.text(`Inicio: ${new Date(contract.terms.startsAt).toLocaleDateString("es-PA", { timeZone: "UTC" })}`);
+  if (contract.terms?.endsAt) doc.text(`Fin: ${new Date(contract.terms.endsAt).toLocaleDateString("es-PA", { timeZone: "UTC" })}`);
   doc.moveDown();
 
   if (contract.status === "active" || contract.status === "completed") {

@@ -16,6 +16,8 @@ export default defineConfig({
   expect: { timeout: 10000 },
   use: {
     baseURL: process.env.QA_WEB_URL || "http://localhost:8180",
+    // La de los usuarios: con otra no se ven los errores de fechas corridas.
+    timezoneId: "America/Panama",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
