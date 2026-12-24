@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { Land } from "@backend/db/schemas";
+import { buildLandQuery } from "@backend/lib/land-query";
 import type { ToolDefinition } from "./define-tool";
 
 /**
@@ -10,16 +11,18 @@ import type { ToolDefinition } from "./define-tool";
 
 // Shape de entrada (ZodRawShape) para el registro en el SDK MCP.
 export const searchLandsInput = {
-  q: z.string().optional().describe("Búsqueda por texto en título/descripción"),
+  q: z.string().optional().describe("Texto en título, descripción, provincia o distrito (sin distinguir tildes)"),
   province: z.string().optional().describe("Filtrar por provincia"),
   district: z.string().optional().describe("Filtrar por distrito"),
   use: z
     .enum(["agricultura", "ganaderia", "forestal", "acuicultura", "mixto", "otro"])
     .optional()
     .describe("Uso permitido"),
-  operation: z.enum(["alquiler", "venta", "ambas"]).optional().describe("Tipo de operación"),
-  priceMin: z.number().nonnegative().optional().describe("Precio mensual mínimo"),
-  priceMax: z.number().nonnegative().optional().describe("Precio mensual máximo"),
+  operation: z.enum(["alquiler", "venta", "ambas"]).optional().describe("Tipo de operación; 'alquiler' y 'venta' incluyen los terrenos que admiten ambas"),
+  priceMin: z.number().nonnegative().optional().describe("Renta mensual mínima (descarta los terrenos solo en venta)"),
+  priceMax: z.number().nonnegative().optional().describe("Renta mensual máxima (descarta los terrenos solo en venta)"),
+  availableFrom: z.string().optional().describe("Disponible desde esta fecha (AAAA-MM-DD)"),
+  availableTo: z.string().optional().describe("Disponible hasta esta fecha (AAAA-MM-DD)"),
   page: z.number().int().min(1).default(1),
   pageSize: z.number().int().min(1).max(100).default(20),
   sort: z.enum(["createdAt", "price", "area"]).default("createdAt"),
@@ -34,32 +37,14 @@ export interface SearchLandsResult {
   pagination: { page: number; pageSize: number; totalItems: number; totalPages: number };
 }
 
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 /**
- * Función pura de búsqueda (testeable de forma aislada). Construye la query en
- * Mongo, pagina y ordena — sin duplicar la capa HTTP.
+ * Función pura de búsqueda (testeable de forma aislada). Usa los
+ * mismos filtros que el catálogo (`buildLandQuery`), pagina y ordena.
  */
 export async function searchLands(rawInput: unknown): Promise<SearchLandsResult> {
   const input = SearchLandsSchema.parse(rawInput ?? {});
 
-  const query: Record<string, unknown> = { status: "active" };
-  if (input.province) query["location.province"] = input.province;
-  if (input.district) query["location.district"] = input.district;
-  if (input.use) query.allowedUses = input.use;
-  if (input.operation) query.operation = input.operation;
-  if (input.priceMin !== undefined || input.priceMax !== undefined) {
-    query["priceRule.pricePerMonth"] = {
-      ...(input.priceMin !== undefined ? { $gte: input.priceMin } : {}),
-      ...(input.priceMax !== undefined ? { $lte: input.priceMax } : {}),
-    };
-  }
-  if (input.q) {
-    const rx = new RegExp(escapeRegex(input.q), "i");
-    query.$or = [{ title: rx }, { description: rx }];
-  }
+  const query = { ...buildLandQuery(input), deletedAt: null };
 
   const sortField = input.sort === "price" ? "priceRule.pricePerMonth" : input.sort === "area" ? "area" : "createdAt";
   const sortDir = input.order === "asc" ? 1 : -1;
@@ -67,7 +52,8 @@ export async function searchLands(rawInput: unknown): Promise<SearchLandsResult>
   const totalItems = await Land.countDocuments(query);
   const totalPages = Math.max(1, Math.ceil(totalItems / input.pageSize));
   const docs = await Land.find(query)
-    .sort({ [sortField]: sortDir })
+    // El id desempata: sin él, un terreno podría repetirse en dos páginas.
+    .sort({ [sortField]: sortDir, id: 1 })
     .skip((input.page - 1) * input.pageSize)
     .limit(input.pageSize)
     .lean();
