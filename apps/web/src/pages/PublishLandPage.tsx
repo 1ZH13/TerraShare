@@ -339,7 +339,7 @@ export default function PublishLandPage() {
           {step === 1 && (
             <div className="pub-step">
               <label className="pub-label">Título de la publicación</label>
-              <input
+              <input data-testid="publish-title-input"
                 className="pub-input"
                 value={form.title}
                 onChange={(e) => set("title", e.target.value)}
@@ -351,7 +351,7 @@ export default function PublishLandPage() {
                 Mínimo {LAND_TITLE_MIN_LENGTH} caracteres.
               </p>
               <label className="pub-label pub-label--mt">Descripción</label>
-              <textarea
+              <textarea data-testid="publish-description-input"
                 className="pub-input"
                 value={form.description}
                 onChange={(e) => set("description", e.target.value)}
@@ -360,7 +360,7 @@ export default function PublishLandPage() {
               <div className="pub-grid-loc">
                 <div>
                   <label className="pub-label">Área (hectáreas)</label>
-                  <input
+                  <input data-testid="publish-area-input"
                     className="pub-input"
                     type="number"
                     min={0}
@@ -374,7 +374,7 @@ export default function PublishLandPage() {
                   <label className="pub-label">Tipo de operación</label>
                   <div className="pub-seg">
                     {(["alquiler", "venta", "ambas"] as Operation[]).map((op) => (
-                      <button
+                      <button data-testid={`publish-operation-${op}`}
                         key={op}
                         type="button"
                         className={`pub-seg__btn ${form.operation === op ? "is-active" : ""}`}
@@ -391,7 +391,7 @@ export default function PublishLandPage() {
                 {USES.map((u) => {
                   const on = form.uses.includes(u.value);
                   return (
-                    <button
+                    <button data-testid={`publish-use-${u.value}`}
                       key={u.value}
                       type="button"
                       className={`pub-chip ${on ? "is-active" : ""}`}
@@ -413,7 +413,7 @@ export default function PublishLandPage() {
                   {/* Desplegable, no texto libre: por ahí entraron provincias
                       como «f» y «fffff», que acabaron publicadas como opciones
                       del filtro del catálogo. */}
-                  <select
+                  <select data-testid="publish-province-select"
                     className="pub-input"
                     value={form.province}
                     onChange={(e) => changeProvince(e.target.value)}
@@ -444,7 +444,7 @@ export default function PublishLandPage() {
                       autoFocus
                     />
                   ) : (
-                    <select
+                    <select data-testid="publish-district-select"
                       className="pub-input"
                       value={form.district}
                       onChange={(e) => changeDistrict(e.target.value)}
@@ -480,7 +480,7 @@ export default function PublishLandPage() {
                   <div>
                     <label className="pub-label">Precio de alquiler</label>
                     <div style={{ display: "flex", gap: "8px" }}>
-                      <input
+                      <input data-testid="publish-price-input"
                         className="pub-input"
                         type="number"
                         min={0}
@@ -526,13 +526,13 @@ export default function PublishLandPage() {
               <div className="pub-grid2" style={{ marginTop: 0 }}>
                 <div>
                   <label className="pub-label">Disponible desde</label>
-                  <input className="pub-input" type="date" value={form.availableFrom} onChange={(e) => set("availableFrom", e.target.value)} />
+                  <input data-testid="publish-from-input" className="pub-input" type="date" value={form.availableFrom} onChange={(e) => set("availableFrom", e.target.value)} />
                 </div>
                 <div>
                   <label className="pub-label">
                     Hasta <span>(opcional)</span>
                   </label>
-                  <input className="pub-input" type="date" value={form.availableTo} onChange={(e) => set("availableTo", e.target.value)} />
+                  <input data-testid="publish-to-input" className="pub-input" type="date" value={form.availableTo} onChange={(e) => set("availableTo", e.target.value)} />
                 </div>
               </div>
               <p className="pub-hint">
@@ -563,7 +563,7 @@ export default function PublishLandPage() {
                     Arrastra tus fotos o <b>haz clic para elegir</b>
                   </div>
                   <div className="pub-drop__sub">{photos.length}/{MAX_PHOTOS} añadidas</div>
-                  <input
+                  <input data-testid="publish-photos-input"
                     type="file"
                     accept={ACCEPTED_TYPES.join(",")}
                     multiple
@@ -607,7 +607,7 @@ export default function PublishLandPage() {
             </div>
           )}
 
-          {error && <p className="pub-error">{error}</p>}
+          {error && <p data-testid="publish-error" className="pub-error">{error}</p>}
 
           {stillFailing.length > 0 && (
             <div className="pub-retry">
@@ -638,7 +638,7 @@ export default function PublishLandPage() {
 
         <div className="pub-foot">
           {step > 1 ? (
-            <button type="button" className="pub-back" onClick={prev}>
+            <button data-testid="publish-back-button" type="button" className="pub-back" onClick={prev}>
               <ArrowLeft size={16} /> Atrás
             </button>
           ) : (
@@ -648,11 +648,11 @@ export default function PublishLandPage() {
           )}
 
           {step < 4 ? (
-            <button type="button" className="pub-next" onClick={next}>
+            <button data-testid="publish-next-button" type="button" className="pub-next" onClick={next}>
               Continuar <ArrowRight size={17} />
             </button>
           ) : (
-            <button type="button" className="pub-next pub-next--publish" onClick={publish} disabled={submitting}>
+            <button data-testid="publish-submit-button" type="button" className="pub-next pub-next--publish" onClick={publish} disabled={submitting}>
               <Check size={17} /> {submitting ? "Publicando…" : "Publicar terreno"}
             </button>
           )}

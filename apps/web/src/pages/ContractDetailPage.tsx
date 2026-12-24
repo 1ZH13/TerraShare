@@ -104,7 +104,7 @@ export default function ContractDetailPage() {
         <div className="glass-panel" style={{ marginTop: "1.5rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: "1rem" }}>
             <h3 style={{ margin: 0 }}>Contrato #{shortId(contract.id)}</h3>
-            <span style={{
+            <span data-testid="contract-status" style={{
               padding: "0.25rem 0.75rem",
               borderRadius: "999px",
               background: status.bg,
@@ -128,7 +128,7 @@ export default function ContractDetailPage() {
           <ContractActions contract={contract} userId={user?.id} onChange={setContract} />
 
           {/* Descargar el contrato en PDF (HU-101). */}
-          <button
+          <button data-testid="contract-download-button"
             onClick={handleDownloadPdf}
             disabled={downloading}
             style={{
@@ -150,7 +150,7 @@ export default function ContractDetailPage() {
           )}
 
           {canReview && (
-            <button
+            <button data-testid="contract-review-button"
               onClick={() => setShowReviewModal(true)}
               style={{
                 marginTop: "1rem", padding: "0.5rem 1.25rem", borderRadius: "8px",

@@ -99,7 +99,7 @@ export default function MyLandsPage() {
           <p className="ml-sub">Gestiona tus publicaciones y su estado.</p>
         </div>
         {/* TODO: el wizard de publicación aún no está rediseñado. */}
-        <Link to="/dashboard/lands/new" className="ml-btn">
+        <Link data-testid="my-lands-new-link" to="/dashboard/lands/new" className="ml-btn">
           <Plus size={17} /> Publicar terreno
         </Link>
       </div>
@@ -138,7 +138,7 @@ export default function MyLandsPage() {
                 : "ml-card__badge--paused";
             const badgeLabel = active ? "Publicada" : land.status === "draft" ? "Borrador" : "Pausada";
             return (
-              <Link key={land.id} to="/lands/$id" params={{ id: land.id }} className="ml-card">
+              <Link data-testid={`my-land-${land.id}`} key={land.id} to="/lands/$id" params={{ id: land.id }} className="ml-card">
                 <div className="ml-card__media">
                   {land.photos?.[0] ? (
                     <img className="ml-card__img" src={photoSrc(land.photos[0])} alt="" />
@@ -168,7 +168,7 @@ export default function MyLandsPage() {
                       vive dentro de la tarjeta-enlace, así que corta la
                       navegación para no acabar en la ficha del terreno. */}
                   {land.status === "draft" && (
-                    <button
+                    <button data-testid={`my-land-${land.id}-publish-button`}
                       type="button"
                       className="ml-card__publish"
                       disabled={publishing === land.id}

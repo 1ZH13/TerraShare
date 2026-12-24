@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { useClerk, useUser } from "@clerk/clerk-react";
 import { KeyRound, LogOut, Settings } from "lucide-react";
 import { getMe, updateMyProfile } from "../services/api";
+import { useMarketMode } from "../hooks/useMarketMode";
 import "./profile.css";
-
-const MODE_STORAGE_KEY = "terrashare-mode";
 
 export default function ProfilePage() {
   const { user } = useUser();
@@ -31,12 +30,8 @@ export default function ProfilePage() {
   const [savingPhone, setSavingPhone] = useState(false);
   const [phoneMsg, setPhoneMsg] = useState("");
 
-  // Preferencias. El modo se persiste en localStorage (igual que AppLayout).
-  const [mode, setMode] = useState<"busco" | "ofrezco">(() =>
-    typeof window !== "undefined" && window.localStorage.getItem(MODE_STORAGE_KEY) === "ofrezco"
-      ? "ofrezco"
-      : "busco",
-  );
+  // Preferencias.
+  const { mode, setMode: changeMode } = useMarketMode();
   const [emailNotif, setEmailNotif] = useState(true);
   const [showPhone, setShowPhone] = useState(false);
   // Hasta conocer lo guardado no se pueden cambiar: se pisaría sin querer.
@@ -60,11 +55,6 @@ export default function ProfilePage() {
       active = false;
     };
   }, []);
-
-  const changeMode = (next: "busco" | "ofrezco") => {
-    setMode(next);
-    window.localStorage.setItem(MODE_STORAGE_KEY, next);
-  };
 
   const handleSavePhone = async () => {
     setSavingPhone(true);
@@ -153,7 +143,7 @@ export default function ProfilePage() {
             <label className="pf-label" htmlFor="pf-phone">
               Teléfono / WhatsApp
             </label>
-            <input
+            <input data-testid="profile-phone-input"
               id="pf-phone"
               className="pf-input"
               type="tel"
@@ -169,7 +159,7 @@ export default function ProfilePage() {
         </div>
         <div className="pf-save-row">
           {phoneMsg && <span className="pf-save-msg">{phoneMsg}</span>}
-          <button type="button" className="pf-save" onClick={handleSavePhone} disabled={savingPhone}>
+          <button data-testid="profile-save-button" type="button" className="pf-save" onClick={handleSavePhone} disabled={savingPhone}>
             {savingPhone ? "Guardando…" : "Guardar cambios"}
           </button>
         </div>
@@ -211,7 +201,7 @@ export default function ProfilePage() {
             <div className="pf-pref__label">Notificaciones por correo</div>
             <div className="pf-pref__hint">Terrenos nuevos que coinciden con tus búsquedas guardadas</div>
           </div>
-          <button
+          <button data-testid="profile-email-switch"
             type="button"
             role="switch"
             aria-checked={emailNotif}
@@ -228,7 +218,7 @@ export default function ProfilePage() {
             <div className="pf-pref__label">Mostrar mi teléfono en el chat</div>
             <div className="pf-pref__hint">Para contacto por WhatsApp</div>
           </div>
-          <button
+          <button data-testid="profile-phone-switch"
             type="button"
             role="switch"
             aria-checked={showPhone}

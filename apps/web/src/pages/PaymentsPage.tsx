@@ -126,22 +126,22 @@ export default function PaymentsPage() {
             const badge = STATUS_BADGE[p.status] ?? STATUS_BADGE.pending;
             const isPending = p.status === "pending";
             return (
-              <div key={p.id} className="pay-row">
+              <div data-testid={`payment-${p.id}`} key={p.id} className="pay-row">
                 <span className="pay-cell--date">{isPending ? "Pendiente" : formatDate(p.createdAt)}</span>
                 <span className="pay-cell--land">
                   {p.landTitle || `Solicitud #${shortId(p.rentalRequestId)}`}
                 </span>
                 <span>${(p.amount ?? 0).toLocaleString("es-PA")}</span>
                 <span>
-                  <span className={`pay-badge ${badge.cls}`}>{badge.label}</span>
+                  <span data-testid="payment-status" className={`pay-badge ${badge.cls}`}>{badge.label}</span>
                 </span>
                 <span className="pay-cell--action">
                   {isPending ? (
-                    <Link to="/pay/$requestId" params={{ requestId: p.rentalRequestId }} className="pay-action pay-action--pay">
+                    <Link data-testid="payment-pay-link" to="/pay/$requestId" params={{ requestId: p.rentalRequestId }} className="pay-action pay-action--pay">
                       Pagar
                     </Link>
                   ) : RECEIPT_STATUSES.has(p.status) ? (
-                    <button
+                    <button data-testid="payment-receipt-button"
                       type="button"
                       className="pay-action"
                       onClick={() => handleReceipt(p.id)}

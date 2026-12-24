@@ -107,11 +107,11 @@ function PaymentForm({
 
   return (
     <form onSubmit={handleSubmit}>
-      {error && <div className="dl-pay__error">{error}</div>}
+      {error && <div data-testid="payment-error" className="dl-pay__error">{error}</div>}
       <div className="dl-pay__form">
         <PaymentElement />
       </div>
-      <button type="submit" className="dl-pay__btn" disabled={!stripe || loading}>
+      <button data-testid="payment-submit-button" type="submit" className="dl-pay__btn" disabled={!stripe || loading}>
         <CreditCard size={17} /> {loading ? "Procesando…" : `Pagar $${amount ?? ""} ${currency ?? ""}`}
       </button>
     </form>
