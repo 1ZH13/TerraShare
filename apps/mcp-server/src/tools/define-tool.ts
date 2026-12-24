@@ -22,6 +22,25 @@ import { consumeToken, issueToken } from "./confirmation-store";
 /** Error de negocio en una tool → se devuelve como resultado de error legible. */
 export class ToolError extends Error {}
 
+/**
+ * Texto que ve el cliente. Solo se cuentan los errores de negocio y los de
+ * validación; el mensaje de cualquier otro fallo puede llevar datos internos.
+ */
+function describeError(err: unknown): string {
+  if (err instanceof ToolError) return err.message;
+
+  // Por nombre y no con `instanceof`: `shared` usa su propia copia de Zod.
+  const { name, issues } = (err ?? {}) as Partial<z.ZodError>;
+  if (name === "ZodError" && Array.isArray(issues)) {
+    const details = issues.map(({ path, message }) =>
+      path.length > 0 ? `${path.join(".")}: ${message}` : message,
+    );
+    return `Datos no válidos. ${details.join("; ")}`;
+  }
+
+  return "Error interno del servidor. Inténtalo de nuevo; si continúa, revisa el registro del servidor.";
+}
+
 export type ToolAccess = "public" | "user" | "admin";
 
 /**
@@ -186,14 +205,9 @@ export function registerTool<Shape extends ZodRawShape>(
       const data = await def.handler(args, ctx);
       return ok(data);
     } catch (err) {
-      const message = err instanceof ToolError
-        ? err.message
-        : err instanceof Error
-          ? err.message
-          : "Error interno de la tool";
       // stderr: stdout es el canal JSON-RPC del protocolo.
       console.error(`[mcp-server] tool '${def.name}' error:`, err);
-      return fail(message);
+      return fail(describeError(err));
     }
   }) as unknown as ToolCallback<Shape>;
 

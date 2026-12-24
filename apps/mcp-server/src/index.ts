@@ -4,6 +4,7 @@ import { connectMongoose } from "@backend/db/mongoose";
 import { config } from "./config";
 import { assertStartupAuth } from "./auth";
 import { buildToolContext } from "./context";
+import { redirectConsoleToStderr } from "./lib/stdout-guard";
 import { createServer } from "./server";
 
 /**
@@ -15,6 +16,7 @@ import { createServer } from "./server";
  * stderr para no corromper los mensajes JSON-RPC.
  */
 async function main(): Promise<void> {
+  redirectConsoleToStderr();
   assertStartupAuth();
 
   await connectMongoose();

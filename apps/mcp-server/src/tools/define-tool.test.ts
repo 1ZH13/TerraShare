@@ -1,7 +1,8 @@
-import { describe, expect, it, beforeEach } from "bun:test";
+import { describe, expect, it, beforeEach, spyOn } from "bun:test";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { CreateLandSchema } from "@terrashare/shared";
 import { z } from "zod";
 
 import type { ActingUser, ToolContext } from "../context";
@@ -85,6 +86,62 @@ describe("registerTool / defineTool", () => {
     const r = await call(await clientWithTool({ actingUser: null }, { requires: "public", throws: true }));
     expect(r.isError).toBe(true);
     expect(r.text).toContain("fallo de negocio");
+  });
+});
+
+describe("registerTool: qué errores llegan al cliente", () => {
+  async function failingWith(error: unknown) {
+    const server = new McpServer({ name: "t", version: "1.0.0" });
+    registerTool(server, { actingUser: null }, {
+      name: "probe",
+      title: "Probe",
+      description: "test",
+      inputSchema: {},
+      handler: () => {
+        throw error;
+      },
+    });
+    const client = new Client({ name: "c", version: "1.0.0" });
+    const [ct, st] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(st), client.connect(ct)]);
+
+    const log = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      return { ...(await call(client)), logged: log.mock.calls.flat() };
+    } finally {
+      log.mockRestore();
+    }
+  }
+
+  it("un fallo interno da un mensaje genérico y el detalle queda en stderr", async () => {
+    const error = new Error("connect ECONNREFUSED mongodb://usuario:clave@servidor");
+    const r = await failingWith(error);
+
+    expect(r.isError).toBe(true);
+    expect(r.text).not.toContain("mongodb");
+    expect(r.text).toMatch(/error interno/i);
+    expect(r.logged).toContain(error);
+  });
+
+  it("un error de validación dice qué campo falla, sin JSON", async () => {
+    const { error } = CreateLandSchema.safeParse({
+      title: "ab",
+      area: 1,
+      allowedUses: ["mixto"],
+      location: { province: "Narnia", district: "X" },
+      priceRule: { currency: "USD", pricePerMonth: 10 },
+    });
+    const r = await failingWith(error);
+
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("title: Título debe tener al menos 3 caracteres");
+    expect(r.text).toContain("location.province: Provincia no reconocida");
+    expect(r.text).not.toContain("{");
+  });
+
+  it("también lee los errores del Zod de este paquete", async () => {
+    const { error } = z.object({ landId: z.string() }).safeParse({});
+    expect((await failingWith(error)).text).toContain("landId:");
   });
 });
 
