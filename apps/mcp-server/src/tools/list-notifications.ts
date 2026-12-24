@@ -23,20 +23,14 @@ export type ListNotificationsInput = z.infer<z.ZodObject<typeof listNotification
  */
 export async function listNotifications(rawInput: PageRequest & {
   actingUserId: string | null;
-  actingUserRole?: string;
   unreadOnly?: boolean;
 }): Promise<PagedResult> {
   if (!rawInput.actingUserId) {
     throw new ToolError("Se requiere un usuario autenticado");
   }
 
-  // Admin sees all notifications; regular users see only their own
-  const isAdmin = rawInput.actingUserRole === "admin";
-  const query: Record<string, unknown> = {};
-
-  if (!isAdmin) {
-    query.userId = rawInput.actingUserId;
-  }
+  // Cada uno ve solo las suyas, también un administrador: igual que en la web.
+  const query: Record<string, unknown> = { userId: rawInput.actingUserId };
 
   if (rawInput.unreadOnly) {
     query.read = false;
@@ -52,13 +46,12 @@ export const listNotificationsTool: ToolDefinition<typeof listNotificationsInput
   name: "list_notifications",
   title: "Listar notificaciones",
   description:
-    "Devuelve las notificaciones del usuario. Los administradores ven todas. Permite filtrar por no leídas.",
+    "Devuelve las notificaciones del usuario. Permite filtrar por no leídas.",
   inputSchema: listNotificationsInput,
   requires: "user",
   handler: (args, ctx) =>
     listNotifications({
       actingUserId: ctx.actingUser?.id ?? null,
-      actingUserRole: ctx.actingUser?.role,
       unreadOnly: args.unreadOnly as boolean | undefined,
       page: args.page as number | undefined,
       pageSize: args.pageSize as number | undefined,

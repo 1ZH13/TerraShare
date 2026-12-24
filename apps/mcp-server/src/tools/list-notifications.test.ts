@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
-import { listNotifications } from "./list-notifications";
+import { Notification } from "@backend/db/schemas";
+import { listNotifications, listNotificationsTool } from "./list-notifications";
 
 describe("list_notifications tool (HU-85)", () => {
   it("devuelve notificaciones del usuario autenticado", async () => {
     const result = await listNotifications({
       actingUserId: "user_seed",
-      actingUserRole: "user",
     });
     const notifs = (result as { items: unknown[] }).items;
     expect(Array.isArray(notifs)).toBe(true);
@@ -14,20 +14,27 @@ describe("list_notifications tool (HU-85)", () => {
     expect(notifs.every((n: unknown) => (n as { userId: string }).userId === "user_seed")).toBe(true);
   });
 
-  it("permite a un administrador ver todas las notificaciones", async () => {
-    const result = await listNotifications({
-      actingUserId: "user_admin",
-      actingUserRole: "admin",
+  it("un administrador solo ve las suyas, como en la web", async () => {
+    await Notification.create({
+      id: "notif_admin_own",
+      userId: "user_admin",
+      type: "system",
+      title: "Aviso para el admin",
+      read: false,
     });
-    const notifs = (result as { items: unknown[] }).items;
-    expect(Array.isArray(notifs)).toBe(true);
+    const result = await listNotificationsTool.handler({}, {
+      actingUser: { id: "user_admin", role: "admin", status: "active" },
+    } as never);
+    await Notification.deleteOne({ id: "notif_admin_own" });
+
+    const notifs = (result as { items: { userId: string }[] }).items;
     expect(notifs.length).toBeGreaterThan(0);
+    expect(notifs.every((n) => n.userId === "user_admin")).toBe(true);
   });
 
   it("filtra por unreadOnly", async () => {
     const result = await listNotifications({
       actingUserId: "user_seed",
-      actingUserRole: "user",
       unreadOnly: true,
     });
     const notifs = (result as { items: { read: boolean }[] }).items;
@@ -37,7 +44,6 @@ describe("list_notifications tool (HU-85)", () => {
   it("devuelve array vacío si el usuario no tiene notificaciones", async () => {
     const result = await listNotifications({
       actingUserId: "user_no_notifs",
-      actingUserRole: "user",
     });
     const notifs = (result as { items: unknown[] }).items;
     expect(notifs.length).toBe(0);
@@ -46,7 +52,6 @@ describe("list_notifications tool (HU-85)", () => {
   it("no expone campos internos de Mongo (_id, __v)", async () => {
     const result = await listNotifications({
       actingUserId: "user_seed",
-      actingUserRole: "user",
     });
     const notifs = (result as { items: Record<string, unknown>[] }).items;
     expect(notifs.every((n) => !("_id" in n) && !("__v" in n))).toBe(true);
@@ -56,7 +61,6 @@ describe("list_notifications tool (HU-85)", () => {
     await expect(
       listNotifications({
         actingUserId: null,
-        actingUserRole: "user",
       })
     ).rejects.toThrow("Se requiere un usuario autenticado");
   });
@@ -64,7 +68,6 @@ describe("list_notifications tool (HU-85)", () => {
   it("incluye campos relevantes en cada notificación", async () => {
     const result = await listNotifications({
       actingUserId: "user_seed",
-      actingUserRole: "user",
     });
     const notifs = (result as { items: Record<string, unknown>[] }).items;
     expect(notifs.length).toBeGreaterThan(0);
