@@ -169,6 +169,13 @@ async function runSensitive<Shape extends ZodRawShape>(
   return ok(await def.handler(toolArgs, ctx));
 }
 
+const running = new Set<Promise<unknown>>();
+
+/** Termina cuando no queda ninguna tool a medias (p. ej. un reembolso en curso). */
+export async function waitForRunningTools(): Promise<void> {
+  while (running.size > 0) await Promise.allSettled(running);
+}
+
 /** Registra una tool en el servidor MCP aplicando el andamiaje común. */
 export function registerTool<Shape extends ZodRawShape>(
   server: McpServer,
@@ -186,7 +193,7 @@ export function registerTool<Shape extends ZodRawShape>(
   // El SDK ya valida los args contra `inputSchema` antes de llamar al callback;
   // aquí los tratamos como `Record<string, unknown>` (las tools los consumen con
   // su propio tipado). El cast salva la varianza del genérico del SDK.
-  const callback = (async (args: Record<string, unknown>): Promise<ToolResult> => {
+  const run = async (args: Record<string, unknown>): Promise<ToolResult> => {
     try {
       const resolved = typeof context === "function" ? await context() : context;
       // En una tool pública, quien está bloqueado es un visitante más, como en la API.
@@ -209,6 +216,12 @@ export function registerTool<Shape extends ZodRawShape>(
       console.error(`[mcp-server] tool '${def.name}' error:`, err);
       return fail(describeError(err));
     }
+  };
+
+  const callback = ((args: Record<string, unknown>) => {
+    const call = run(args).finally(() => running.delete(call));
+    running.add(call);
+    return call;
   }) as unknown as ToolCallback<Shape>;
 
   server.registerTool(

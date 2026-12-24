@@ -15,6 +15,30 @@ describe("servidor por stdio", () => {
     ]);
   });
 
+  it("termina cuando el cliente se desconecta", async () => {
+    const server = Bun.spawn([process.execPath, "run", join(import.meta.dir, "index.ts")], {
+      stdin: "pipe",
+      stdout: "ignore",
+      stderr: "pipe",
+      env: { ...process.env, MCP_API_KEY: "" },
+    });
+    try {
+      // Espera a que esté listo: el aviso sale por stderr.
+      const decoder = new TextDecoder();
+      let log = "";
+      for await (const chunk of server.stderr) {
+        log += decoder.decode(chunk);
+        if (log.includes("listo (stdio)")) break;
+      }
+
+      server.stdin.end();
+      const result = await Promise.race([server.exited, Bun.sleep(5_000).then(() => "sigue vivo")]);
+      expect(result).toBe(0);
+    } finally {
+      server.kill();
+    }
+  }, 30_000);
+
   it("los avisos del backend no ensucian el canal del protocolo", async () => {
     const transport = new StdioClientTransport({
       command: process.execPath,

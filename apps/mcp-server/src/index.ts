@@ -1,11 +1,12 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
-import { connectMongoose } from "@backend/db/mongoose";
+import { connectMongoose, disconnectMongoose } from "@backend/db/mongoose";
 import { config } from "./config";
 import { assertStartupAuth } from "./auth";
 import { buildToolContext } from "./context";
 import { redirectConsoleToStderr } from "./lib/stdout-guard";
 import { createServer } from "./server";
+import { waitForRunningTools } from "./tools/define-tool";
 
 /**
  * Entrypoint del servidor MCP de TerraShare. Transporte stdio para uso
@@ -36,6 +37,13 @@ async function main(): Promise<void> {
   const server = createServer(buildToolContext);
   const transport = new StdioServerTransport();
   await server.connect(transport);
+
+  // El cliente se fue: sin esto, la conexión a Mongo dejaría el proceso huérfano.
+  process.stdin.once("end", async () => {
+    await waitForRunningTools();
+    await disconnectMongoose();
+    process.exit(0);
+  });
 
   console.error(`[mcp-server] ${config.serverName} v${config.serverVersion} listo (stdio)`);
 }
