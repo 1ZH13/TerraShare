@@ -1,6 +1,6 @@
 # Defectos
 
-Hallados al preparar el entorno de QA, el 24 de diciembre de 2026.
+Hallados el 24 de diciembre de 2026 al preparar el entorno de QA y la colección de Postman.
 
 | Id | Defecto | Severidad | Estado |
 |---|---|---|---|
@@ -9,9 +9,13 @@ Hallados al preparar el entorno de QA, el 24 de diciembre de 2026.
 | DEF-03 | Nadie recibe avisos de las solicitudes | Alta | Corregido |
 | DEF-04 | El inicio ignora el modo «Ofrezco» elegido en el registro | Media | Corregido |
 | DEF-05 | «Solicitar alquiler» no hace nada si se pulsa mientras carga la sesión | Baja | Corregido |
-| DEF-06 | Tras eliminar la cuenta se puede seguir entrando con ella | Media | Abierto |
-| DEF-07 | La API acepta solicitudes con fechas pasadas | Media | Abierto |
-| DEF-08 | El interesado no puede cancelar su solicitud desde la web | Media | Abierto |
+| DEF-06 | Tras eliminar la cuenta se puede seguir entrando con ella | Media | Corregido |
+| DEF-07 | La API acepta solicitudes con fechas pasadas | Media | Corregido |
+| DEF-08 | El interesado no puede cancelar su solicitud desde la web | Media | Corregido |
+| DEF-09 | Una solicitud cancelada se puede seguir pagando | Alta | Corregido |
+| DEF-10 | Los meses del alquiler se muestran adelantados | Media | Corregido |
+| DEF-11 | Se pueden pedir visitas para días pasados | Baja | Corregido |
+| DEF-12 | Un error de analíticas no lleva identificador de petición | Baja | Corregido |
 
 ## DEF-01. Solicitudes nuevas fuera de la vista
 
@@ -58,21 +62,53 @@ se conoce la sesión. **Prueba:** `land-session.smoke.spec.js`.
 
 1. Eliminar la cuenta en «Privacidad» y volver a iniciar sesión.
 
-**Esperado:** no se puede entrar, o se empieza de cero. **Pasa:** se entra con normalidad
-porque la cuenta sigue en Clerk. **Por qué sigue abierto:** hay que decidir si se borra
-también en Clerk, qué pasa con los contratos en curso y si se guarda 30 días.
+**Esperado:** no se puede entrar. **Pasaba:** se entraba con normalidad porque la cuenta
+seguía en Clerk. Ahora se borra primero en Clerk y después aquí: si Clerk falla no cambia
+nada y se puede reintentar, y un borrado interrumpido se completa al arrancar.
+**Prueba:** `account-deletion.test.ts` y PRI-05.
 
 ## DEF-07. Fechas pasadas
 
 1. `POST /rental-requests` con un periodo de 2020.
 
-**Esperado:** error 400. **Pasa:** responde 201. La web sí lo impide. **Por qué sigue
-abierto:** la regla también afecta al servidor MCP y falta fijar si «hoy» se calcula con
-la hora de Panamá.
+**Esperado:** error 400. **Pasaba:** respondía 201. La web sí lo impedía, pero contaba el
+día en UTC: desde las 19:00 de Panamá ya no dejaba elegir el día actual. La regla es ahora
+la misma en la web, la API y el servidor MCP, con el día de Panamá.
+**Prueba:** `rental-requests-rules.test.ts` y `dates.test.ts`.
 
 ## DEF-08. Falta el botón de cancelar
 
 1. Enviar una solicitud y buscar en la web cómo cancelarla.
 
-**Esperado:** se puede cancelar antes de la respuesta (SOL-06). **Pasa:** solo lo permite
-la API. **Por qué sigue abierto:** es una pantalla por diseñar, no un error de código.
+**Esperado:** se puede cancelar (SOL-06). **Pasaba:** solo lo permitía la API. Ahora hay
+un botón con confirmación mientras la solicitud no esté pagada. **Prueba:** ALQ-06.
+
+## DEF-09. Pagar una solicitud cancelada
+
+1. Con una solicitud aprobada, abrir la página de pago y no terminar.
+2. Cancelar la solicitud y volver a la página de pago.
+
+**Esperado:** ya no se puede pagar. **Pasaba:** la página seguía activa; al pagar, la
+solicitud cancelada pasaba a «Pagada» y se creaba el contrato. Ahora se cierra el pago
+antes de cancelar y, si ya se está cobrando, no se cancela.
+**Prueba:** `rental-requests-cancel.test.ts`, con Stripe simulado.
+
+## DEF-10. Meses adelantados
+
+1. Con la hora de Panamá, solicitar un alquiler desde el 1 de enero de 2030.
+
+**Esperado:** «ene 2030». **Pasaba:** «dic 2029», porque el día se convertía desde UTC.
+También ocurría en la disponibilidad del terreno. **Prueba:** `calendar-day.test.ts` y ALQ-06.
+
+## DEF-11. Visitas en el pasado
+
+1. `POST /lands/:id/visits` con una fecha de 2020.
+
+**Esperado:** error 400. **Pasaba:** respondía 201. **Prueba:** `visits.test.ts`.
+
+## DEF-12. Error sin identificador
+
+1. Pedir `GET /analytics/owner/:id` de otro dueño.
+
+**Esperado:** el formato común de error, con `requestId`. **Pasaba:** faltaba ese campo.
+**Prueba:** `analytics.test.ts` y la comprobación común de la colección de Postman.

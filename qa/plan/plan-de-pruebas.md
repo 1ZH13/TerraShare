@@ -38,7 +38,7 @@ vea ni cambie lo que no le corresponde.
 |---|---|---|
 | Unitarias y API | Bun | En uso |
 | Navegador | Playwright | En uso |
-| Colecciones de API | Postman y Newman | Pendiente |
+| Colecciones de API | Postman y Newman | En uso |
 | Contratos y flujos de API | Karate | Pendiente |
 | Aceptación con Screenplay | Selenium y Serenity BDD | Pendiente |
 | Carga | k6 | Pendiente |
