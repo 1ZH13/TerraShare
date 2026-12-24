@@ -98,6 +98,35 @@ describe("refund_payment tool (HU-80)", () => {
     expect((payment as { status: string }).status).toBe("paid");
   });
 
+  for (const [caso, args, mensaje] of [
+    ["un pago sin pagar", { paymentId: "pay_pending" }, /pagados/i],
+    ["un pago ya reembolsado", { paymentId: "pay_maxed" }, /totalmente reembolsado/i],
+    ["un importe mayor que el saldo", { paymentId: "pay_paid", amount: 500 }, /excede/i],
+    ["un importe negativo", { paymentId: "pay_paid", amount: -10 }, /./],
+  ] as const) {
+    it(`la vista previa rechaza ${caso}, como el reembolso`, async () => {
+      const error = await refundPreview(args).then(
+        () => null,
+        (err: unknown) => err,
+      );
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toMatch(mensaje);
+    });
+  }
+
+  it("la vista previa respeta el límite de importe", async () => {
+    process.env.MCP_REFUND_MAX = "100";
+    try {
+      const error = await refundPreview({ paymentId: "pay_paid" }).then(
+        () => null,
+        (err: unknown) => err,
+      );
+      expect((error as Error | null)?.message).toMatch(/límite/i);
+    } finally {
+      delete process.env.MCP_REFUND_MAX;
+    }
+  });
+
   it("falla si el pago no existe", async () => {
     await expect(refundPayment(refundInput({ paymentId: "pay_x" }), ADMIN)).rejects.toThrow(/no encontrado/i);
   });

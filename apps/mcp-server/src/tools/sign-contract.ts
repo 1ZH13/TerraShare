@@ -15,22 +15,14 @@ const signContractInput = {
 
 export type SignContractInput = z.infer<z.ZodObject<typeof signContractInput>>;
 
-export async function signContract(
-  rawInput: unknown,
-  actingUser: { id: string; role: string },
-): Promise<Record<string, unknown>> {
-  const schema = z.object(signContractInput);
-  const input = schema.parse(rawInput ?? {});
+/** Contrato que se puede firmar; lo comparten la vista previa y la acción. */
+async function findSignableContract(rawInput: unknown, actingUser: { id: string; role: string }) {
+  const { contractId } = z.object(signContractInput).parse(rawInput ?? {});
 
-  const contract = await Contract.findOne({ id: input.contractId }).lean();
+  const contract = await Contract.findOne({ id: contractId }).lean();
   if (!contract) throw new ToolError("Contrato no encontrado");
 
-  if (
-    !canReadContract(
-      actingUser as never,
-      { ownerId: contract.ownerId, tenantId: contract.tenantId } as never,
-    )
-  ) {
+  if (!canReadContract(actingUser as never, contract)) {
     throw new ToolError("No autorizado para firmar este contrato");
   }
 
@@ -39,9 +31,17 @@ export async function signContract(
       `Solo se pueden firmar contratos en borrador (draft). Estado actual: ${contract.status}`,
     );
   }
+  return contract;
+}
+
+export async function signContract(
+  rawInput: unknown,
+  actingUser: { id: string; role: string },
+): Promise<Record<string, unknown>> {
+  const contract = await findSignableContract(rawInput, actingUser);
 
   const updated = await Contract.findOneAndUpdate(
-    { id: input.contractId },
+    { id: contract.id },
     {
       $set: {
         status: "active",
@@ -59,7 +59,7 @@ export async function signContract(
     actorRole: actingUser.role as "user" | "admin",
     entity: "contract",
     action: "signed",
-    entityId: input.contractId,
+    entityId: contract.id,
     metadata: { from: "draft", to: "active" },
   });
 
@@ -71,7 +71,7 @@ export async function signContract(
           userId,
           type: "contract_signed",
           title: "Contrato firmado",
-          body: `El contrato ${input.contractId} fue firmado y está activo.`,
+          body: `El contrato ${contract.id} fue firmado y está activo.`,
         });
       }
     }
@@ -91,17 +91,7 @@ export async function signContractPreview(
   args: Record<string, unknown>,
   actingUser: Pick<ActingUser, "id" | "role">,
 ): Promise<Record<string, unknown>> {
-  const { contractId } = z.object(signContractInput).parse(args ?? {});
-  const contract = await Contract.findOne({ id: contractId }).lean();
-  if (!contract) throw new ToolError("Contrato no encontrado");
-  if (
-    !canReadContract(
-      actingUser as never,
-      { ownerId: contract.ownerId, tenantId: contract.tenantId } as never,
-    )
-  ) {
-    throw new ToolError("No autorizado para firmar este contrato");
-  }
+  const contract = await findSignableContract(args, actingUser);
   return {
     contractId: contract.id,
     status: contract.status,

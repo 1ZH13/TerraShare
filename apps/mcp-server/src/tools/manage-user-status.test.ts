@@ -44,13 +44,21 @@ describe("manage_user_status tool (HU-91)", () => {
   });
 
   it("capa B: manageUserStatusPreview resume el cambio sin ejecutarlo", async () => {
-    const preview = await manageUserStatusPreview({ userId: "user_regular", status: "blocked" });
+    const preview = await manageUserStatusPreview({ userId: "user_regular", status: "blocked" }, ADMIN);
     expect(preview.userId).toBe("user_regular");
     expect(preview.currentStatus).toBe("active");
     expect(preview.newStatus).toBe("blocked");
     // No debe haber tocado al usuario.
     const user = await User.findOne({ clerkUserId: "user_regular" }).lean();
     expect((user as { status: string }).status).toBe("active");
+  });
+
+  it("la vista previa tampoco admite la propia cuenta", async () => {
+    const error = await manageUserStatusPreview({ userId: "user_admin", status: "blocked" }, ADMIN).then(
+      () => null,
+      (err: unknown) => err,
+    );
+    expect((error as Error | null)?.message).toMatch(/propia cuenta/i);
   });
 
   it("capa E: notifica al usuario afectado el cambio de estado", async () => {

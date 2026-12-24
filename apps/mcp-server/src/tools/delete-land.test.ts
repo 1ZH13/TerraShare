@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach } from "bun:test";
 
 import { Land, Notification, User } from "@backend/db/schemas";
+import { ToolError } from "./define-tool";
 import { deleteLand, deleteLandPreview } from "./delete-land";
 
 const ownerUser = { id: "user_seed", role: "user" };
@@ -33,11 +34,20 @@ describe("delete_land tool (HU-69)", () => {
   });
 
   it("capa B: deleteLandPreview resume el terreno sin borrarlo", async () => {
-    const preview = await deleteLandPreview({ landId: "land_a" });
+    const preview = await deleteLandPreview({ landId: "land_a" }, ownerUser);
     expect(preview.landId).toBe("land_a");
     expect(preview.status).toBe("active");
     const land = await Land.findOne({ id: "land_a" }).lean();
     expect((land as { status: string }).status).toBe("active");
+  });
+
+  it("la vista previa no enseña el terreno de otro", async () => {
+    const error = await deleteLandPreview({ landId: "land_inactive" }, regularUser).then(
+      () => null,
+      (err: unknown) => err,
+    );
+    expect(error).toBeInstanceOf(ToolError);
+    expect((error as Error).message).toContain("No autorizado");
   });
 
   it("capa E: notifica al dueño tras el retiro", async () => {

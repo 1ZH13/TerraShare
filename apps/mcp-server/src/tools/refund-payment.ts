@@ -47,14 +47,8 @@ export interface RefundResult {
   currency: string;
 }
 
-/**
- * Lógica pura (testeable): valida, reembolsa total/parcial (Stripe si procede) y
- * actualiza el pago. El acceso admin lo garantiza `requires: "admin"` en la tool.
- */
-export async function refundPayment(
-  rawInput: unknown,
-  actingUser: Pick<ActingUser, "id" | "role">,
-): Promise<RefundResult> {
+/** Comprueba que el reembolso procede; lo comparten la vista previa y la acción. */
+async function checkRefund(rawInput: unknown) {
   const input = (rawInput ?? {}) as Record<string, unknown>;
 
   const paymentId = typeof input.paymentId === "string" ? input.paymentId : "";
@@ -87,6 +81,19 @@ export async function refundPayment(
       `El reembolso (${requested}) supera el límite permitido vía MCP (${maxAmount}). Procésalo desde el panel de administración.`,
     );
   }
+
+  return { payment, body, alreadyRefunded, refundable, requested };
+}
+
+/**
+ * Lógica pura (testeable): valida, reembolsa total/parcial (Stripe si procede) y
+ * actualiza el pago. El acceso admin lo garantiza `requires: "admin"` en la tool.
+ */
+export async function refundPayment(
+  rawInput: unknown,
+  actingUser: Pick<ActingUser, "id" | "role">,
+): Promise<RefundResult> {
+  const { payment, body, alreadyRefunded, requested } = await checkRefund(rawInput);
 
   const refundId = `rf_${crypto.randomUUID()}`;
   let stripeRefundId: string | undefined;
@@ -186,16 +193,7 @@ export async function refundPayment(
  * Se muestra al cliente en el 1er paso para que el humano vea monto y saldo.
  */
 export async function refundPreview(args: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const paymentId = typeof args.paymentId === "string" ? args.paymentId : "";
-  if (!paymentId) throw new ToolError("paymentId es requerido");
-
-  const payment = await Payment.findOne({ id: paymentId }).lean();
-  if (!payment) throw new ToolError("Pago no encontrado");
-
-  const alreadyRefunded = payment.refundedAmount ?? 0;
-  const refundable = round2(payment.amount - alreadyRefunded);
-  const requested = typeof args.amount === "number" ? round2(args.amount) : refundable;
-  const maxAmount = config.refundMaxAmount;
+  const { payment, body, alreadyRefunded, refundable, requested } = await checkRefund(args);
 
   return {
     paymentId: payment.id,
@@ -204,9 +202,8 @@ export async function refundPreview(args: Record<string, unknown>): Promise<Reco
     alreadyRefunded,
     refundable,
     requested,
-    reason: typeof args.reason === "string" ? args.reason : undefined,
-    exceedsLimit: maxAmount != null && requested > maxAmount,
-    limit: maxAmount ?? null,
+    reason: body.reason,
+    limit: config.refundMaxAmount ?? null,
   };
 }
 

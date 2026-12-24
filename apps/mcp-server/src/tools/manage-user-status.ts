@@ -33,14 +33,8 @@ export interface ManageUserStatusResult {
   email?: string;
 }
 
-/**
- * Lógica pura (testeable): activa/bloquea una cuenta. El acceso admin lo
- * garantiza `requires: "admin"` en la tool.
- */
-export async function manageUserStatus(
-  rawInput: unknown,
-  actingUser: Pick<ActingUser, "id" | "role">,
-): Promise<ManageUserStatusResult> {
+/** Datos y cuenta a modificar; lo comparten la vista previa y la acción. */
+async function findManageableUser(rawInput: unknown, actingUser: Pick<ActingUser, "id">) {
   const data = ManageUserStatusSchema.parse(rawInput ?? {});
 
   // Regla del backend: un admin no puede modificar su propia cuenta.
@@ -50,6 +44,18 @@ export async function manageUserStatus(
 
   const user = await User.findOne({ clerkUserId: data.userId }).lean();
   if (!user) throw new ToolError("Usuario no encontrado");
+  return { data, user };
+}
+
+/**
+ * Lógica pura (testeable): activa/bloquea una cuenta. El acceso admin lo
+ * garantiza `requires: "admin"` en la tool.
+ */
+export async function manageUserStatus(
+  rawInput: unknown,
+  actingUser: Pick<ActingUser, "id" | "role">,
+): Promise<ManageUserStatusResult> {
+  const { data, user } = await findManageableUser(rawInput, actingUser);
 
   await User.updateOne({ clerkUserId: data.userId }, { status: data.status });
 
@@ -86,10 +92,9 @@ export async function manageUserStatus(
  */
 export async function manageUserStatusPreview(
   args: Record<string, unknown>,
+  actingUser: Pick<ActingUser, "id">,
 ): Promise<Record<string, unknown>> {
-  const data = ManageUserStatusSchema.parse(args ?? {});
-  const user = await User.findOne({ clerkUserId: data.userId }).lean();
-  if (!user) throw new ToolError("Usuario no encontrado");
+  const { data, user } = await findManageableUser(args, actingUser);
   return {
     userId: data.userId,
     email: user.email,
@@ -112,7 +117,7 @@ export const manageUserStatusTool: ToolDefinition<typeof manageUserStatusInput> 
   inputSchema: manageUserStatusInput,
   requires: "admin",
   sensitive: {
-    preview: (args) => manageUserStatusPreview(args),
+    preview: (args, ctx) => manageUserStatusPreview(args, ctx.actingUser!),
   },
   handler: (args, ctx) => {
     const actingUser = ctx.actingUser as ActingUser;
