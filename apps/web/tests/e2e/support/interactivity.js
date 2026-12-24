@@ -26,11 +26,14 @@ const MARK = "__terrashareHydrationProbe";
 const HYDRATION_TIMEOUT = 20000;
 
 /**
- * Espera a que la app quede lista para interactuar. Sin esto, en dev se podría
- * hacer clic antes de que React enganche y el fallo parecería una regresión.
+ * Espera a que la app quede lista para interactuar: `__root.tsx` marca
+ * `data-app-ready` cuando React engancha. Que la red esté en silencio no basta:
+ * con la CPU ocupada, React tarda varios segundos más y el clic se pierde.
  */
 export async function waitForClient(page) {
-  await page.waitForLoadState("networkidle");
+  await expect(page.locator("html[data-app-ready]").first()).toBeAttached({
+    timeout: HYDRATION_TIMEOUT,
+  });
 }
 
 export async function markWindow(page) {

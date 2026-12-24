@@ -9,7 +9,6 @@ test.describe("Smoke E2E pagos", () => {
 
   test("payments list: pagina de carga con formulario", async ({ page }) => {
     await page.goto("/dashboard/payments");
-    await page.waitForTimeout(2000);
 
     await expect(page.getByRole("heading", { name: /Entra a tu cuenta/i })).toBeVisible();
   });

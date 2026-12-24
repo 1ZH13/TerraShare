@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { ClerkProvider } from "@clerk/clerk-react";
 import { esES } from "@clerk/localizations";
@@ -56,6 +57,12 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  // Señal de que React ya atiende clics. El HTML del servidor se ve antes, así
+  // que las pruebas esperan a este atributo y no a que la red quede en silencio.
+  useEffect(() => {
+    document.documentElement.setAttribute("data-app-ready", "true");
+  }, []);
+
   return (
     // data-theme="light" por defecto en SSR; el script anti-flash lo corrige al
     // tema real antes del primer pintado. suppressHydrationWarning silencia el

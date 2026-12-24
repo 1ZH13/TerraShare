@@ -9,7 +9,6 @@ test.describe("Smoke E2E publicar terreno", () => {
 
   test("publish new land: pagina de carga con formulario", async ({ page }) => {
     await page.goto("/dashboard/lands/new");
-    await page.waitForTimeout(2000);
 
     await expect(page.getByRole("heading", { name: /Entra a tu cuenta/i })).toBeVisible();
   });
