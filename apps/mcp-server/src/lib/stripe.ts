@@ -1,26 +1,27 @@
-import Stripe from "stripe";
+import { createStripeClient } from "@backend/lib/stripe-client";
+import { mapStripeError } from "@backend/lib/stripe-errors";
+import { ToolError } from "../tools/define-tool";
 
 /**
- * Helper Stripe autocontenido para el mcp-server.
- *
- * Lee la configuración directamente de `process.env` — NO importa
- * `@backend/config/env`, que valida Clerk al cargarse y rompería el arranque del
- * servidor MCP (que corre sin Clerk). Espeja la semántica del backend:
- * `getStripeClient()` devuelve `null` si no hay clave real (o es el placeholder),
- * y en ese caso las tools usan el fallback de desarrollo.
+ * Stripe para las tools. La configuración se lee de `process.env` porque
+ * `@backend/config/env` valida Clerk al cargarse y el servidor MCP corre sin él.
+ * Sin una clave de verdad no hay cliente y las tools simulan el pago.
  */
 
-let stripeClient: Stripe | null = null;
+export type StripeClient = NonNullable<ReturnType<typeof createStripeClient>>;
 
-/** Cliente Stripe si hay una clave real configurada; `null` en dev/sin clave. */
-export function getStripeClient(): Stripe | null {
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key || key === "sk_test_placeholder") return null;
+let stripeClient: StripeClient | null = null;
+let testStripeClient: StripeClient | null = null;
 
-  if (!stripeClient) {
-    stripeClient = new Stripe(key, { apiVersion: "2026-06-24.dahlia" });
-  }
+export function getStripeClient(): StripeClient | null {
+  if (testStripeClient) return testStripeClient;
+  stripeClient ??= createStripeClient(process.env.STRIPE_SECRET_KEY);
   return stripeClient;
+}
+
+/** Inyecta un cliente de Stripe falso (solo para tests). */
+export function __setStripeClientForTests(fake: StripeClient | null): void {
+  testStripeClient = fake;
 }
 
 /** Comisión de plataforma en basis points (default 5% = 500 bps), como el backend. */
@@ -30,13 +31,14 @@ export function platformFeeBps(): number {
   return Math.trunc(raw);
 }
 
-/** Extrae el id del PaymentIntent de la sesión (string u objeto). */
-export function extractPaymentIntentId(
-  paymentIntent: string | { id?: string } | null | undefined,
-): string | undefined {
-  if (typeof paymentIntent === "string") return paymentIntent;
-  if (paymentIntent && typeof paymentIntent === "object" && typeof paymentIntent.id === "string") {
-    return paymentIntent.id;
+/** Fallos de nuestra cuenta o credenciales: su texto no es para el cliente. */
+const INTERNAL_TYPES = new Set(["StripeAuthenticationError", "StripePermissionError"]);
+
+/** Traduce un fallo de Stripe a un mensaje legible; el detalle va a stderr. */
+export function stripeToolError(err: unknown): ToolError {
+  console.error("[mcp-server] Stripe:", err);
+  if (INTERNAL_TYPES.has(String((err as { type?: unknown } | null)?.type))) {
+    return new ToolError("El pago no está disponible: revisa la configuración de Stripe del servidor.");
   }
-  return undefined;
+  return new ToolError(mapStripeError(err).message);
 }

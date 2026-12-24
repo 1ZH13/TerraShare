@@ -8,7 +8,7 @@ import {
 } from "./payments-money";
 
 /** Estados de Stripe en los que el arrendatario aún puede completar el intento. */
-const RESUMABLE_STATUSES = new Set([
+export const RESUMABLE_STATUSES = new Set([
   "requires_payment_method",
   "requires_confirmation",
   "requires_action",

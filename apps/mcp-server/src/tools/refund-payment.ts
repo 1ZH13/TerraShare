@@ -6,7 +6,7 @@ import { voidAgreementAfterFullRefund } from "@backend/lib/payments-agreement";
 import { createAuditEvent } from "@backend/store/audit";
 import { config } from "../config";
 import type { ActingUser } from "../context";
-import { getStripeClient } from "../lib/stripe";
+import { getStripeClient, stripeToolError } from "../lib/stripe";
 import { notifyUser } from "../lib/notify";
 import { ToolError, type ToolDefinition } from "./define-tool";
 
@@ -105,8 +105,7 @@ export async function refundPayment(
       );
       stripeRefundId = refund.id;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Error de Stripe al reembolsar";
-      throw new ToolError(`Stripe rechazó el reembolso: ${message}`);
+      throw stripeToolError(err);
     }
   }
 
