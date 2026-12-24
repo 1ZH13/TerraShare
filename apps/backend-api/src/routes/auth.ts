@@ -67,6 +67,8 @@ authRoutes.patch("/auth/profile", requireAuth, async (c) => {
     ...(body.phone !== undefined ? { phone: body.phone } : {}),
     ...(body.province !== undefined ? { province: body.province } : {}),
     ...(body.marketPreference !== undefined ? { marketPreference: body.marketPreference } : {}),
+    ...(body.emailNotifications !== undefined ? { emailNotifications: body.emailNotifications } : {}),
+    ...(body.showPhone !== undefined ? { showPhone: body.showPhone } : {}),
   };
 
   // Update the in-memory store (the source require-auth reads from).

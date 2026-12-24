@@ -27,7 +27,16 @@ export interface IUser extends Document {
   email: string;
   role: AppRole;
   status: UserStatus;
-  profile: { fullName: string; phone?: string; province?: string; marketPreference?: "busco" | "ofrezco" };
+  profile: {
+    fullName: string;
+    phone?: string;
+    province?: string;
+    marketPreference?: "busco" | "ofrezco";
+    /** Avisos por correo. Sin valor, activados. */
+    emailNotifications?: boolean;
+    /** Compartir el teléfono en el chat. Sin valor, oculto. */
+    showPhone?: boolean;
+  };
   /** Identidad verificada por TerraShare. Alimenta el banner de confianza. */
   verified?: boolean;
   deletedAt?: Date;
@@ -268,6 +277,8 @@ const UserSchema = new Schema<IUser>({
     phone: String,
     province: String,
     marketPreference: { type: String, enum: ["busco", "ofrezco"] },
+    emailNotifications: Boolean,
+    showPhone: Boolean,
   },
   verified: { type: Boolean, default: false },
   deletedAt: { type: Date, default: null },

@@ -13,7 +13,7 @@ describe("get_external_contact tool (HU-84)", () => {
   beforeEach(async () => {
     await User.findOneAndUpdate(
       { clerkUserId: "user_seed" },
-      { clerkUserId: "user_seed", email: "seed@test.com", role: "user", status: "active", profile: { fullName: "Seed Owner", phone: "+50761234567" } },
+      { clerkUserId: "user_seed", email: "seed@test.com", role: "user", status: "active", profile: { fullName: "Seed Owner", phone: "+50761234567", showPhone: true } },
       { upsert: true },
     );
     await User.findOneAndUpdate(
@@ -47,6 +47,15 @@ describe("get_external_contact tool (HU-84)", () => {
     expect(contact.phone).toBe("+50761234567");
     expect(contact.displayName).toBe("Seed Owner");
     expect(contact.available).toBe(true);
+  });
+
+  it("no devuelve el teléfono si el propietario lo oculta, salvo a él mismo", async () => {
+    process.env.WHATSAPP_CONTACT_ENABLED = "true";
+    await User.updateOne({ clerkUserId: "user_seed" }, { $set: { "profile.showPhone": false } });
+    const asTenant = await getExternalContact({ chatId: "chat_with_phone" }, tenantUser);
+    expect(asTenant.contact).toMatchObject({ phone: null, available: false });
+    const asOwner = await getExternalContact({ chatId: "chat_with_phone" }, ownerUser);
+    expect(asOwner.contact).toMatchObject({ phone: "+50761234567" });
   });
 
   it("devuelve whatsappEnabled false cuando flag está deshabilitado", async () => {
