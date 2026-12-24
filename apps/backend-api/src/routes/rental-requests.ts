@@ -11,6 +11,7 @@ import {
 } from "../lib/auth-helpers";
 import { requireAuth } from "../middleware/require-auth";
 import { hasOverlappingRental } from "../lib/rental-overlap";
+import { notifyRentalRequest } from "../lib/rental-request-notices";
 import { canTransition } from "../lib/rental-transitions";
 import { createAuditEvent } from "../store/audit";
 import { Land, RentalRequest } from "../db/schemas";
@@ -87,6 +88,7 @@ rentalRequestRoutes.post("/rental-requests", requireAuth, async (c) => {
       metadata: { landId: record.landId, operation: "venta", offerAmount },
     });
 
+    await notifyRentalRequest("received", { land, tenantId: authUser.id, actorId: authUser.id });
     return success(c, record, 201);
   }
 
@@ -143,6 +145,7 @@ rentalRequestRoutes.post("/rental-requests", requireAuth, async (c) => {
     },
   });
 
+  await notifyRentalRequest("received", { land, tenantId: authUser.id, actorId: authUser.id });
   return success(c, record, 201);
 });
 
@@ -261,6 +264,8 @@ rentalRequestRoutes.patch("/rental-requests/:requestId/status", requireAuth, asy
       reason: body?.reason,
     },
   });
+
+  await notifyRentalRequest(nextStatus, { land, tenantId: current.tenantId, actorId: authUser.id });
 
   const updated = await RentalRequest.findOne({ id: requestId }).lean();
   return success(c, updated);

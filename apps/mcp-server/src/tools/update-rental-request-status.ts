@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { RentalRequest, Land, AuditEvent } from "@backend/db/schemas";
 import { hasOverlappingRental } from "@backend/lib/rental-overlap";
+import { notifyRentalRequest } from "@backend/lib/rental-request-notices";
 import { canTransition } from "@backend/lib/rental-transitions";
 import { ToolError, type ToolDefinition } from "./define-tool";
 import { canTransitionRentalRequest } from "../permissions";
@@ -83,6 +84,8 @@ export async function updateRentalRequestStatus(
     entityId: input.requestId,
     metadata: { from: request.status, to: input.nextStatus, reason: input.reason },
   });
+
+  await notifyRentalRequest(input.nextStatus, { land, tenantId: request.tenantId, actorId: actingUser.id });
 
   const { _id, __v, ...rest } = updated.toObject();
   return rest;
