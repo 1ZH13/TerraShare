@@ -160,7 +160,7 @@ rentalRequestRoutes.get("/rental-requests", requireAuth, async (c) => {
       return success(c, []);
     }
 
-    const items = await RentalRequest.find({ landId: { $in: ownerLandIds } }).lean();
+    const items = await RentalRequest.find({ landId: { $in: ownerLandIds } }).sort({ createdAt: -1 }).lean();
     return success(c, items);
   }
 
@@ -169,7 +169,7 @@ rentalRequestRoutes.get("/rental-requests", requireAuth, async (c) => {
     : (await Land.find({ ownerId: authUser.id }).lean()).map((l) => l.id);
 
   const query = canListRentalRequests(authUser, ownerLandIds);
-  const items = await RentalRequest.find(query).lean();
+  const items = await RentalRequest.find(query).sort({ createdAt: -1 }).lean();
 
   return success(c, items);
 });
