@@ -56,3 +56,4 @@ apps/web/src/routeTree.gen.ts
 
 # Informes de las pruebas de QA
 qa/informes/
+qa/*/target/

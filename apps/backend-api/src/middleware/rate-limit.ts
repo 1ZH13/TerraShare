@@ -73,9 +73,11 @@ export function rateLimitByIP(limit: number = MAX_REQUESTS_IP): MiddlewareHandle
   };
 }
 
-export function rateLimitByUser(limit: number = MAX_REQUESTS_USER): MiddlewareHandler {
+/** `max` admite una función para las rutas que se crean antes de leer la configuración. */
+export function rateLimitByUser(max: number | (() => number) = MAX_REQUESTS_USER): MiddlewareHandler {
   return async (c, next) => {
     cleanExpiredEntries();
+    const limit = typeof max === "function" ? max() : max;
 
     const authUser = c.get("authUser");
     if (!authUser) {

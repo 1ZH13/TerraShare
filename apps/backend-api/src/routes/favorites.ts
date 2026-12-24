@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 
 import { failure, success } from "../lib/api-response";
+import { env } from "../config/env";
 import { requireAuth } from "../middleware/require-auth";
 import { rateLimitByUser } from "../middleware/rate-limit";
 import { Favorite, Land } from "../db/schemas";
@@ -29,7 +30,7 @@ function clean<T>(doc: Record<string, unknown> | null | undefined): T | undefine
  * los registros completos de terreno para que la Home pinte tarjetas reales.
  * Los terrenos que ya no estén activos (borrados/despublicados) se omiten.
  */
-favoriteRoutes.get("/users/me/favorites", requireAuth, rateLimitByUser(200), async (c) => {
+favoriteRoutes.get("/users/me/favorites", requireAuth, rateLimitByUser(() => env.rateLimitPerUser), async (c) => {
   const authUser = c.get("authUser");
 
   const favorites = await Favorite.find({ userId: authUser.id })
@@ -57,7 +58,7 @@ favoriteRoutes.get("/users/me/favorites", requireAuth, rateLimitByUser(200), asy
  * (el índice único protege ante carreras). Valida que el terreno exista y esté
  * publicado antes de guardarlo.
  */
-favoriteRoutes.post("/users/me/favorites/:landId", requireAuth, rateLimitByUser(200), async (c) => {
+favoriteRoutes.post("/users/me/favorites/:landId", requireAuth, rateLimitByUser(() => env.rateLimitPerUser), async (c) => {
   const authUser = c.get("authUser");
   const landId = c.req.param("landId");
 
@@ -79,7 +80,7 @@ favoriteRoutes.post("/users/me/favorites/:landId", requireAuth, rateLimitByUser(
  * Quita un terreno de guardados. Idempotente: quitar algo no guardado devuelve
  * 200 igualmente (estado final deseado ya alcanzado).
  */
-favoriteRoutes.delete("/users/me/favorites/:landId", requireAuth, rateLimitByUser(200), async (c) => {
+favoriteRoutes.delete("/users/me/favorites/:landId", requireAuth, rateLimitByUser(() => env.rateLimitPerUser), async (c) => {
   const authUser = c.get("authUser");
   const landId = c.req.param("landId");
 

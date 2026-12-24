@@ -1,6 +1,6 @@
 # Defectos
 
-Hallados el 24 de diciembre de 2026 al preparar el entorno de QA y la colección de Postman.
+Hallados el 24 de diciembre de 2026 al preparar el entorno de QA y las pruebas de API.
 
 | Id | Defecto | Severidad | Estado |
 |---|---|---|---|
@@ -16,6 +16,7 @@ Hallados el 24 de diciembre de 2026 al preparar el entorno de QA y la colección
 | DEF-10 | Los meses del alquiler se muestran adelantados | Media | Corregido |
 | DEF-11 | Se pueden pedir visitas para días pasados | Baja | Corregido |
 | DEF-12 | Un error de analíticas no lleva identificador de petición | Baja | Corregido |
+| DEF-13 | Terrenos y favoritos ignoran el límite de peticiones configurado | Baja | Corregido |
 
 ## DEF-01. Solicitudes nuevas fuera de la vista
 
@@ -112,3 +113,10 @@ También ocurría en la disponibilidad del terreno. **Prueba:** `calendar-day.te
 
 **Esperado:** el formato común de error, con `requestId`. **Pasaba:** faltaba ese campo.
 **Prueba:** `analytics.test.ts` y la comprobación común de la colección de Postman.
+
+## DEF-13. Límite de peticiones fijo
+
+1. Arrancar la API con `RATE_LIMIT_USER_PER_MINUTE` distinto de 200.
+2. Pedir `GET /lands/me` y mirar la cabecera `X-RateLimit-Limit`.
+
+**Esperado:** el valor configurado. **Pasaba:** siempre 200. **Prueba:** `rate-limit-config.test.ts`.
