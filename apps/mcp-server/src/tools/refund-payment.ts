@@ -2,6 +2,7 @@ import { z, type ZodRawShape } from "zod";
 import { CreateRefundSchema } from "@terrashare/shared";
 
 import { Payment, RentalRequest } from "@backend/db/schemas";
+import { voidAgreementAfterFullRefund } from "@backend/lib/payments-agreement";
 import { createAuditEvent } from "@backend/store/audit";
 import { config } from "../config";
 import type { ActingUser } from "../context";
@@ -13,7 +14,8 @@ import { ToolError, type ToolDefinition } from "./define-tool";
  * Tool HU-80: Reembolsar un pago (admin). Espeja
  * `POST /payments/:paymentId/refund`: reembolso total o parcial de un pago
  * pagado, con Stripe real cuando hay clave, actualización del estado del pago y
- * auditoría. Es una **acción sensible**: exige `confirm: true`.
+ * auditoría. Un reembolso total cancela además el contrato y la solicitud. Es una
+ * **acción sensible**: exige vista previa y `confirmationToken`.
  */
 
 // El `inputSchema` que anuncia el SDK se declara con el Zod local (con
@@ -144,6 +146,16 @@ export async function refundPayment(
     },
   });
 
+  // El dinero ya se devolvió: un fallo aquí se registra, pero no puede dar por
+  // fallido el reembolso.
+  if (newStatus === "refunded") {
+    try {
+      await voidAgreementAfterFullRefund(payment, { id: actingUser.id, role: actingUser.role });
+    } catch (err) {
+      console.error("[mcp-server] refund_payment: no se pudo cancelar el contrato o la solicitud", err);
+    }
+  }
+
   // Capa E: notifica al arrendatario (pagador) que su pago fue reembolsado.
   // Efecto secundario no crítico: un fallo aquí no revierte el reembolso ya aplicado.
   try {
@@ -208,7 +220,7 @@ export const refundPaymentTool: ToolDefinition<typeof refundPaymentInput> = {
   name: "refund_payment",
   title: "Reembolsar pago (admin)",
   description:
-    "Emite un reembolso total o parcial de un pago pagado (solo admin). Acción sensible: la 1ª llamada devuelve una vista previa y un confirmationToken; el reembolso se aplica al repetir la llamada con ese token. Devuelve el estado del pago y el reembolso aplicado.",
+    "Emite un reembolso total o parcial de un pago pagado (solo admin). Un reembolso total cancela además el contrato (si no ha terminado) y la solicitud. Acción sensible: la 1ª llamada devuelve una vista previa y un confirmationToken; el reembolso se aplica al repetir la llamada con ese token. Devuelve el estado del pago y el reembolso aplicado.",
   inputSchema: refundPaymentInput,
   requires: "admin",
   sensitive: {

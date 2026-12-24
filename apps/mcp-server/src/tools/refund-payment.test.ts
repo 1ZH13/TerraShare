@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 
 import mongoose from "@backend/db/mongoose";
-import { AuditEvent, Notification, Payment, RentalRequest } from "@backend/db/schemas";
+import { AuditEvent, Contract, Notification, Payment, RentalRequest } from "@backend/db/schemas";
 import { refundPayment, refundPreview } from "./refund-payment";
 
 const ADMIN = { id: "user_admin", role: "admin" as const };
@@ -132,5 +132,72 @@ describe("refund_payment tool (HU-80)", () => {
     const payment = await Payment.findOne({ id: "pay_paid" }).lean();
     expect((payment as { refundedAmount: number }).refundedAmount).toBe(0);
     expect((payment as { status: string }).status).toBe("paid");
+  });
+});
+
+describe("refund_payment: efectos sobre el contrato y la solicitud", () => {
+  // Con el driver nativo y en beforeEach, como el resto de este archivo.
+  beforeEach(async () => {
+    await Contract.deleteMany({});
+    await mongoose.connection.db!.collection("contracts").insertMany([
+      { id: "contract_1", rentalRequestId: "rr_1", ownerId: "user_seed", tenantId: "user_tenant", status: "active", terms: { summary: "Contrato de prueba" } },
+      { id: "contract_2", rentalRequestId: "rr_2", ownerId: "user_seed", tenantId: "user_tenant", status: "completed", terms: { summary: "Alquiler ya terminado" } },
+    ]);
+    await mongoose.connection.db!.collection("rentalrequests").insertMany([
+      { id: "rr_2", landId: "land_a", tenantId: "user_tenant", operation: "alquiler", status: "paid" },
+    ]);
+  });
+
+  it("un reembolso total cancela el contrato y la solicitud", async () => {
+    await refundPayment(refundInput(), ADMIN);
+
+    expect((await Contract.findOne({ id: "contract_1" }).lean())?.status).toBe("cancelled");
+    expect((await RentalRequest.findOne({ id: "rr_1" }).lean())?.status).toBe("cancelled");
+  });
+
+  it("deja en la auditoría quién canceló y por qué", async () => {
+    await refundPayment(refundInput(), ADMIN);
+
+    const events = await AuditEvent.find({ action: "cancelled" }).lean();
+    expect(events.map((e) => [e.entity, e.entityId]).sort()).toEqual([
+      ["contract", "contract_1"],
+      ["rental_request", "rr_1"],
+    ]);
+    for (const event of events) {
+      expect(event.actorId).toBe("user_admin");
+      expect(event.metadata).toMatchObject({ to: "cancelled", reason: "full_refund", paymentId: "pay_paid" });
+    }
+  });
+
+  it("un reembolso parcial no toca el contrato ni la solicitud", async () => {
+    await refundPayment(refundInput({ amount: 100 }), ADMIN);
+
+    expect((await Contract.findOne({ id: "contract_1" }).lean())?.status).toBe("active");
+    expect((await RentalRequest.findOne({ id: "rr_1" }).lean())?.status).toBe("paid");
+  });
+
+  it("completar el reembolso respeta un contrato ya terminado", async () => {
+    await refundPayment(refundInput({ paymentId: "pay_partial" }), ADMIN);
+
+    expect((await Contract.findOne({ id: "contract_2" }).lean())?.status).toBe("completed");
+    expect((await RentalRequest.findOne({ id: "rr_2" }).lean())?.status).toBe("cancelled");
+  });
+
+  describe("si la cancelación falla", () => {
+    let update: { mockRestore: () => void };
+
+    beforeEach(() => {
+      update = spyOn(Contract, "updateOne").mockImplementation((() => {
+        throw new Error("Mongo caído");
+      }) as never);
+    });
+    afterEach(() => update.mockRestore());
+
+    it("el reembolso ya hecho no se da por fallido", async () => {
+      const res = await refundPayment(refundInput(), ADMIN);
+
+      expect(res.status).toBe("refunded");
+      expect((await Payment.findOne({ id: "pay_paid" }).lean())?.status).toBe("refunded");
+    });
   });
 });
