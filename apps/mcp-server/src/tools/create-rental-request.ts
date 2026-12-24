@@ -1,5 +1,5 @@
 import { z, type ZodRawShape } from "zod";
-import { CreateRentalRequestSchema } from "@terrashare/shared";
+import { CreateRentalRequestSchema, PAST_START_MESSAGE, startsInThePast } from "@terrashare/shared";
 
 import { Land, RentalRequest } from "@backend/db/schemas";
 import { hasOverlappingRental } from "@backend/lib/rental-overlap";
@@ -125,6 +125,10 @@ export async function createRentalRequest(
   }
 
   // Bloquea si ya existe una solicitud aprobada/pendiente/pagada que solape.
+  if (startsInThePast(data.period!.startDate)) {
+    throw new ToolError(PAST_START_MESSAGE);
+  }
+
   if (await hasOverlappingRental(data.landId, data.period!)) {
     throw new ToolError("El terreno ya tiene una solicitud aprobada/pendiente que solapa el período");
   }

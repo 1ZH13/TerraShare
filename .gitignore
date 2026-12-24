@@ -53,3 +53,6 @@ pr_body*.md
 
 # TanStack Start generated route tree
 apps/web/src/routeTree.gen.ts
+
+# Informes de las pruebas de QA
+qa/informes/

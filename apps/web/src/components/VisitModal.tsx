@@ -1,3 +1,4 @@
+import { todayInPanama } from "@terrashare/shared";
 import { useState } from "react";
 import { CalendarClock } from "lucide-react";
 import { FIELD_STYLE, BUTTON_STYLE, PRIMARY_BUTTON_STYLE } from "./modal-styles";
@@ -8,10 +9,6 @@ interface VisitModalProps {
   onClose: () => void;
 }
 
-/** Fecha mínima seleccionable: hoy (no tiene sentido proponer una visita pasada). */
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 /**
  * Modal para solicitar una visita a un terreno (HU-100). El dueño
@@ -79,7 +76,7 @@ export default function VisitModal({ landTitle, onSubmit, onClose }: VisitModalP
             <input
               type="date"
               value={date}
-              min={todayIso()}
+              min={todayInPanama()}
               onChange={(e) => setDate(e.target.value)}
               style={FIELD_STYLE}
             />

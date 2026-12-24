@@ -60,6 +60,13 @@ describe("enforceProductionSecurity", () => {
     expect(logs.some((l) => l.includes("ALLOW_DEV_AUTH_BYPASS"))).toBe(true);
   });
 
+  it("lanza si Clerk está simulado", () => {
+    const logger = { warn: () => {}, error: () => {} };
+    expect(() =>
+      enforceProductionSecurity({ ...secureProd, clerkSimulated: true }, logger),
+    ).toThrow(/CLERK_SIMULATED/);
+  });
+
   it("registra advertencias pero no lanza", () => {
     const warnings: string[] = [];
     const logger = { warn: (m: string) => warnings.push(m), error: () => {} };

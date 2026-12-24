@@ -9,6 +9,7 @@ import {
   Sprout,
   X,
 } from "lucide-react";
+import { formatCalendarDay } from "../lib/calendar-day";
 import { getLandById, photoSrc } from "../services/api";
 import { useCompareLands } from "../hooks/useCompareLands";
 import EmptyState from "../components/EmptyState";
@@ -35,10 +36,7 @@ function formatUses(uses?: string[]): string {
 }
 
 function formatAvailable(iso?: string): string {
-  if (!iso) return "Ahora";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "Ahora";
-  return d.toLocaleDateString("es-PA", { day: "numeric", month: "short", year: "numeric" });
+  return formatCalendarDay(iso, { day: "numeric", month: "short", year: "numeric" }, "Ahora");
 }
 
 // El formato vive en `lib/land-price` para que todas las pantallas coincidan y

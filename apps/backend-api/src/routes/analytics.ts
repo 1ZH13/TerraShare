@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 
-import { success } from "../lib/api-response";
+import { failure, success } from "../lib/api-response";
 import { isOwnerOrAdmin } from "../lib/auth-helpers";
 import { buildOwnerAnalytics } from "../lib/owner-analytics";
 import { requireAuth } from "../middleware/require-auth";
@@ -188,7 +188,7 @@ analyticsRoutes.get("/analytics/owner/:ownerId", async (c) => {
   const ownerId = c.req.param("ownerId");
 
   if (!isOwnerOrAdmin(authUser, ownerId)) {
-    return c.json({ ok: false, error: { code: "FORBIDDEN", message: "Not allowed to view this owner's analytics" } }, 403);
+    return failure(c, 403, "FORBIDDEN", "Not allowed to view this owner's analytics");
   }
 
   return success(c, await buildOwnerAnalytics(ownerId));

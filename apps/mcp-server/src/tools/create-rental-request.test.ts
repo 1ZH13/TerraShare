@@ -25,7 +25,7 @@ async function seedRental(doc: Record<string, unknown>): Promise<void> {
 function rentalInput(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     landId: "land_a",
-    period: { startDate: "2026-08-01", endDate: "2026-12-01" },
+    period: { startDate: "2099-08-01", endDate: "2099-12-01" },
     intendedUse: "agricultura",
     ...overrides,
   };
@@ -55,7 +55,7 @@ describe("create_rental_request tool (HU-70)", () => {
     expect(rr.tenantId).toBe(TENANT);
     expect(rr.operation).toBe("alquiler");
     expect(rr.status).toBe("pending_owner");
-    expect(rr.period).toEqual({ startDate: "2026-08-01", endDate: "2026-12-01" });
+    expect(rr.period).toEqual({ startDate: "2099-08-01", endDate: "2099-12-01" });
     expect(rr.intendedUse).toBe("agricultura");
   });
 
@@ -121,23 +121,29 @@ describe("create_rental_request tool (HU-70)", () => {
   // beforeEach (no en el cuerpo del test). Un write desde el cuerpo del test,
   // seguido de la lectura de la tool, se traba con bun:test + mongodb-memory-server;
   // sembrar en el hook (como hace el preload del backend) lo evita.
-  describe("con una solicitud aprobada pre-existente en land_a (2026-09-01..10-01)", () => {
+  describe("con una solicitud aprobada pre-existente en land_a (2099-09-01..10-01)", () => {
     beforeEach(async () => {
       await seedRental({
         id: "rr_existing",
-        period: { startDate: "2026-09-01", endDate: "2026-10-01" },
+        period: { startDate: "2099-09-01", endDate: "2099-10-01" },
       });
     });
 
-    it("bloquea un período que solapa", async () => {
+    it("rechaza un período que empieza en el pasado", async () => {
+    const past = rentalInput({ period: { startDate: "2020-01-01", endDate: "2099-12-01" } });
+    const error = await createRentalRequest(past, TENANT).catch((err: Error) => err);
+    expect((error as Error).message).toContain("no puede ser anterior a hoy");
+  });
+
+  it("bloquea un período que solapa", async () => {
       await expect(
-        createRentalRequest(rentalInput({ period: { startDate: "2026-08-01", endDate: "2026-12-01" } }), TENANT),
+        createRentalRequest(rentalInput({ period: { startDate: "2099-08-01", endDate: "2099-12-01" } }), TENANT),
       ).rejects.toThrow(/solapa/i);
     });
 
     it("permite un período que no solapa (posterior)", async () => {
       const rr = await createRentalRequest(
-        rentalInput({ period: { startDate: "2026-11-01", endDate: "2026-12-01" } }),
+        rentalInput({ period: { startDate: "2099-11-01", endDate: "2099-12-01" } }),
         TENANT,
       );
       expect(rr.status).toBe("pending_owner");
@@ -153,7 +159,7 @@ describe("create_rental_request tool (HU-70)", () => {
   it("rechaza alquiler sin intendedUse (validación del schema)", async () => {
     await expect(
       createRentalRequest(
-        { landId: "land_a", period: { startDate: "2026-08-01", endDate: "2026-12-01" } },
+        { landId: "land_a", period: { startDate: "2099-08-01", endDate: "2099-12-01" } },
         TENANT,
       ),
     ).rejects.toThrow();
@@ -162,7 +168,7 @@ describe("create_rental_request tool (HU-70)", () => {
   it("rechaza un período con fin anterior o igual al inicio", async () => {
     await expect(
       createRentalRequest(
-        rentalInput({ period: { startDate: "2026-12-01", endDate: "2026-08-01" } }),
+        rentalInput({ period: { startDate: "2099-12-01", endDate: "2099-08-01" } }),
         TENANT,
       ),
     ).rejects.toThrow();

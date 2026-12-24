@@ -5,6 +5,7 @@ import { enforceProductionSecurity } from "./config/security-check";
 import { connectMongoose } from "./db/mongoose";
 import { createApp } from "./app";
 import { seedDatabase } from "./db/seed";
+import { resumePendingDeletions } from "./lib/account-deletion";
 import { migrateUp } from "./lib/migrator";
 import { Land } from "./db/schemas";
 
@@ -13,6 +14,7 @@ import { Land } from "./db/schemas";
 enforceProductionSecurity({
   isProduction: env.isProduction,
   allowDevAuthBypass: env.allowDevAuthBypass,
+  clerkSimulated: env.clerkSimulated,
   corsAllowedOrigins: env.corsAllowedOrigins,
   stripeConfigured: env.stripeConfigured,
   webhookSecretConfigured: !!env.stripeWebhookSecret && env.stripeWebhookSecret !== "whsec_placeholder",
@@ -37,6 +39,10 @@ async function init() {
         }
       }
     }
+
+    await resumePendingDeletions().catch((error) =>
+      console.error("[backend-api] No se pudieron terminar los borrados de cuenta:", error),
+    );
 
     const needsSeed = (await Land.estimatedDocumentCount()) === 0;
     if (env.forceSeed || (needsSeed && env.allowAutoSeed)) {

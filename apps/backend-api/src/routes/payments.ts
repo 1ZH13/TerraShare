@@ -117,7 +117,7 @@ async function resolvePaymentIdFromWebhook(event: StripeWebhookEvent) {
   return undefined;
 }
 
-function getStripeClient() {
+export function getStripeClient() {
   if (testStripeClient) return testStripeClient;
   stripeClient ??= createStripeClient(env.stripeSecretKey);
   return stripeClient;
@@ -263,6 +263,9 @@ async function recordRejectedWebhook(
   }
 }
 
+const isPayable = (requestId: string) =>
+  RentalRequest.exists({ id: requestId, status: { $in: ["approved", "pending_payment"] } });
+
 export const paymentRoutes = new Hono<AppEnv>();
 
 paymentRoutes.post("/payments/create-intent", requireAuth, async (c) => {
@@ -306,6 +309,11 @@ paymentRoutes.post("/payments/create-intent", requireAuth, async (c) => {
 
   // En serie por solicitud: dos pestañas abiertas a la vez no deben crear dos.
   return withRequestLock(request.id, async () => {
+    // Pudo cancelarse mientras se esperaba el turno.
+    if (!(await isPayable(request.id))) {
+      return failure(c, 422, "BUSINESS_RULE_VIOLATION", "Rental request is not payable");
+    }
+
     // Recargar la pantalla de pago continúa el intento que ya estaba abierto.
     let open;
     try {
@@ -430,6 +438,11 @@ paymentRoutes.post("/payments/checkout-session", requireAuth, async (c) => {
   const paymentId = `pay_${crypto.randomUUID()}`;
 
   return withRequestLock(request.id, async () => {
+    // Pudo cancelarse mientras se esperaba el turno.
+    if (!(await isPayable(request.id))) {
+      return failure(c, 422, "BUSINESS_RULE_VIOLATION", "Rental request is not payable");
+    }
+
     // Otra petición con la misma clave pudo terminar mientras se esperaba el turno:
     // se mira antes de cerrar nada, para no caducar su sesión.
     if (idempotencyKey) {

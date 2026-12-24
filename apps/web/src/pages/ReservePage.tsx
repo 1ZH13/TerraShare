@@ -1,8 +1,10 @@
+import { PAST_START_MESSAGE, startsInThePast, todayInPanama } from "@terrashare/shared";
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams, useNavigate, useLocation, useSearch } from "@tanstack/react-router";
 import { useUser } from "@clerk/clerk-react";
 import { Sprout, MapPin, Info, Check } from "lucide-react";
+import { formatCalendarDay } from "../lib/calendar-day";
 import { getLandById, createRentalRequest, adaptLand, photoSrc } from "../services/api";
 import BackLink from "../components/BackLink";
 import "./reserve.css";
@@ -216,6 +218,10 @@ export default function ReservePage() {
       setError("La fecha de fin debe ser posterior a la de inicio.");
       return;
     }
+    if (startsInThePast(form.startDate)) {
+      setError(PAST_START_MESSAGE);
+      return;
+    }
 
     setSubmitting(true);
     setError("");
@@ -273,9 +279,7 @@ export default function ReservePage() {
     );
   }
 
-  const available = land.availableFrom
-    ? new Date(land.availableFrom).toLocaleDateString("es-PA", { month: "short", year: "numeric" })
-    : "Ahora";
+  const available = formatCalendarDay(land.availableFrom, { month: "short", year: "numeric" }, "Ahora");
 
   return (
     <div className="rsv">
@@ -390,7 +394,7 @@ export default function ReservePage() {
                           type="date"
                           value={form.startDate}
                           onChange={(e) => handleChange("startDate", e.target.value)}
-                          min={new Date().toISOString().split("T")[0]}
+                          min={todayInPanama()}
                           required
                           disabled={submitting}
                         />
@@ -405,7 +409,7 @@ export default function ReservePage() {
                           type="date"
                           value={form.endDate}
                           onChange={(e) => handleChange("endDate", e.target.value)}
-                          min={form.startDate || new Date().toISOString().split("T")[0]}
+                          min={form.startDate || todayInPanama()}
                           required
                           disabled={submitting}
                         />

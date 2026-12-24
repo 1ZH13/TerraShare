@@ -1,5 +1,9 @@
 import { Hono } from "hono";
-import { UpdateRentalRequestStatusSchema } from "@terrashare/shared";
+import {
+  PAST_START_MESSAGE,
+  startsInThePast,
+  UpdateRentalRequestStatusSchema,
+} from "@terrashare/shared";
 
 import { failure, success } from "../lib/api-response";
 import { validateBody } from "../lib/validate";
@@ -11,9 +15,12 @@ import {
 } from "../lib/auth-helpers";
 import { requireAuth } from "../middleware/require-auth";
 import { hasOverlappingRental } from "../lib/rental-overlap";
+import { PaymentInProgressError } from "../lib/payments-open-session";
+import { cancelRentalRequest } from "../lib/rental-cancellation";
 import { notifyRentalRequest } from "../lib/rental-request-notices";
 import { canTransition } from "../lib/rental-transitions";
 import { createAuditEvent } from "../store/audit";
+import { getStripeClient } from "./payments";
 import { Land, RentalRequest } from "../db/schemas";
 import type { RentalRequestStatus } from "../db/schemas";
 import type { AppEnv } from "../types";
@@ -111,6 +118,9 @@ rentalRequestRoutes.post("/rental-requests", requireAuth, async (c) => {
   const periodEnd = Date.parse(body.period.endDate);
   if (Number.isNaN(periodStart) || Number.isNaN(periodEnd) || periodEnd <= periodStart) {
     return failure(c, 400, "VALIDATION_ERROR", "Invalid rental period");
+  }
+  if (startsInThePast(body.period.startDate)) {
+    return failure(c, 400, "VALIDATION_ERROR", PAST_START_MESSAGE);
   }
 
   const period = { startDate: body.period.startDate, endDate: body.period.endDate };
@@ -241,10 +251,29 @@ rentalRequestRoutes.patch("/rental-requests/:requestId/status", requireAuth, asy
     );
   }
 
-  await RentalRequest.updateOne(
-    { id: requestId },
-    { status: nextStatus, updatedAt: new Date() },
-  );
+  if (nextStatus === "cancelled") {
+    try {
+      if (!(await cancelRentalRequest(getStripeClient(), requestId))) {
+        return failure(c, 409, "CONFLICT", "La solicitud cambió y ya no se puede cancelar");
+      }
+    } catch (error) {
+      if (error instanceof PaymentInProgressError) {
+        return failure(c, 409, "CONFLICT", error.message);
+      }
+      console.error("[rental-requests] No se pudo cerrar el pago abierto:", error);
+      return failure(
+        c,
+        503,
+        "INTERNAL_ERROR",
+        "No pudimos cerrar el pago abierto y la solicitud sigue igual. Inténtalo de nuevo.",
+      );
+    }
+  } else {
+    await RentalRequest.updateOne(
+      { id: requestId },
+      { status: nextStatus, updatedAt: new Date() },
+    );
+  }
 
   await createAuditEvent({
     actor: authUser,

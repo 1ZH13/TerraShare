@@ -2,8 +2,11 @@ import { z } from "zod";
 
 import { RentalRequest, Land, AuditEvent } from "@backend/db/schemas";
 import { hasOverlappingRental } from "@backend/lib/rental-overlap";
+import { PaymentInProgressError } from "@backend/lib/payments-open-session";
+import { cancelRentalRequest } from "@backend/lib/rental-cancellation";
 import { notifyRentalRequest } from "@backend/lib/rental-request-notices";
 import { canTransition } from "@backend/lib/rental-transitions";
+import { getStripeClient, stripeToolError } from "../lib/stripe";
 import { ToolError, type ToolDefinition } from "./define-tool";
 import { canTransitionRentalRequest } from "../permissions";
 
@@ -22,6 +25,17 @@ const updateRentalRequestStatusInput = {
 };
 
 export type UpdateRentalRequestStatusInput = z.infer<z.ZodObject<typeof updateRentalRequestStatusInput>>;
+
+async function cancel(requestId: string): Promise<void> {
+  let cancelled: boolean;
+  try {
+    cancelled = await cancelRentalRequest(getStripeClient(), requestId);
+  } catch (err) {
+    if (err instanceof PaymentInProgressError) throw new ToolError(err.message);
+    throw stripeToolError(err);
+  }
+  if (!cancelled) throw new ToolError("La solicitud cambió y ya no se puede cancelar");
+}
 
 export async function updateRentalRequestStatus(
   rawInput: unknown,
@@ -61,6 +75,8 @@ export async function updateRentalRequestStatus(
   ) {
     throw new ToolError("El terreno ya tiene una solicitud aprobada o pagada que se solapa en fechas");
   }
+
+  if (input.nextStatus === "cancelled") await cancel(input.requestId);
 
   const updated = await RentalRequest.findOneAndUpdate(
     { id: input.requestId },

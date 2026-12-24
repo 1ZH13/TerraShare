@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { formatCalendarDay } from "../lib/calendar-day";
 import { shortId } from "../lib/short-id";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useUser } from "@clerk/clerk-react";
@@ -50,6 +51,9 @@ const REQUEST_STATUS: Record<
   paid: { label: "Activa", badge: "hm-badge--active", foot: "active" },
 };
 
+/** Estados que la API permite cancelar; una pagada necesita un reembolso. */
+const CANCELLABLE = new Set<RentalRequestStatus>(["draft", "pending_owner", "approved", "pending_payment"]);
+
 const USE_LABELS: Record<string, string> = {
   agricultura: "Agricultura",
   ganaderia: "Ganadería",
@@ -60,10 +64,7 @@ const USE_LABELS: Record<string, string> = {
 };
 
 function formatMonth(iso?: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("es-PA", { month: "short", year: "numeric" });
+  return formatCalendarDay(iso, { month: "short", year: "numeric" });
 }
 
 function formatPeriod(startDate?: string, endDate?: string): string {
@@ -80,6 +81,10 @@ function BuscoHome({ name }: { name: string }) {
   const { user } = useUser();
   const [requests, setRequests] = useState<RentalRequestDto[]>([]);
   const [reqState, setReqState] = useState<LoadState>("loading");
+  /** Solicitud que espera confirmación para cancelarse. */
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
   const [chats, setChats] = useState<ChatDto[]>([]);
   const [chatsState, setChatsState] = useState<LoadState>("loading");
   const [favorites, setFavorites] = useState<LandDto[]>([]);
@@ -116,6 +121,28 @@ function BuscoHome({ name }: { name: string }) {
       active = false;
     };
   }, [user]);
+
+  // Las que se pueden cancelar van primero y todas: solo se cancelan desde aquí.
+  const open = requests.filter((r) => CANCELLABLE.has(r.status));
+  const shown = [...open, ...requests.filter((r) => !CANCELLABLE.has(r.status))].slice(
+    0,
+    Math.max(6, open.length),
+  );
+
+  const cancelRequest = async (id: string) => {
+    setCancelling(true);
+    setCancelError("");
+    try {
+      const updated = await updateRentalRequestStatus(id, "cancelled");
+      if (updated) setRequests((prev) => prev.map((r) => (r.id === id ? updated : r)));
+      setConfirming(null);
+    } catch (err) {
+      setCancelError(err instanceof Error ? err.message : "No pudimos cancelar la solicitud.");
+      listRentalRequests().then(setRequests).catch(() => {});
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   return (
     <div className="hm">
@@ -171,7 +198,7 @@ function BuscoHome({ name }: { name: string }) {
           />
         ) : (
           <div className="hm-grid3">
-            {requests.slice(0, 6).map((req) => {
+            {shown.map((req) => {
               const status = REQUEST_STATUS[req.status];
               return (
                 <div data-testid={`sent-request-${req.id}`} key={req.id} className="hm-req">
@@ -196,6 +223,45 @@ function BuscoHome({ name }: { name: string }) {
                     <div className="hm-req__note">Esperando respuesta del propietario</div>
                   ) : (
                     <div className="hm-req__note">Solicitud #{shortId(req.id)}</div>
+                  )}
+                  {!CANCELLABLE.has(req.status) ? null : confirming === req.id ? (
+                    <>
+                      <div className="hm-req__note" role="alert" data-testid="sent-request-cancel-message">
+                        {cancelError || "¿Cancelar esta solicitud? No se puede deshacer."}
+                      </div>
+                      <div className="hm-req__actions">
+                        <button data-testid="sent-request-cancel-confirm-button"
+                          type="button"
+                          className="hm-req__accept"
+                          disabled={cancelling}
+                          onClick={() => cancelRequest(req.id)}
+                        >
+                          Sí, cancelar
+                        </button>
+                        <button data-testid="sent-request-cancel-dismiss-button"
+                          type="button"
+                          className="hm-req__reject"
+                          disabled={cancelling}
+                          onClick={() => setConfirming(null)}
+                        >
+                          Volver
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="hm-req__actions">
+                      <button data-testid="sent-request-cancel-button"
+                        type="button"
+                        className="hm-req__reject"
+                        disabled={cancelling}
+                        onClick={() => {
+                          setCancelError("");
+                          setConfirming(req.id);
+                        }}
+                      >
+                        Cancelar solicitud
+                      </button>
+                    </div>
                   )}
                 </div>
               );

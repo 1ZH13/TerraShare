@@ -66,6 +66,10 @@ export const env = {
     return process.env.ADMIN_SEED_EMAIL?.trim().toLowerCase() || undefined;
   },
   clerkSecretKey: parsed.CLERK_SECRET_KEY,
+  /** Clerk de mentira para QA: ninguna cuenta real se consulta ni se borra. */
+  get clerkSimulated() {
+    return process.env.CLERK_SIMULATED === "true";
+  },
   get clerkBackendConfigured() {
     return !!process.env.CLERK_SECRET_KEY;
   },

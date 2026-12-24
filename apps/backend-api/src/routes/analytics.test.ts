@@ -58,4 +58,12 @@ describe("analytics routes", () => {
     expect(response.status).toBe(403);
     expect(payload.ok).toBe(false);
   });
+
+  it("el rechazo a ver analíticas ajenas lleva el identificador de la petición", async () => {
+    const { response, payload } = await requestJson("/api/v1/analytics/owner/otro_dueno", {
+      headers: { "x-dev-user-id": "user_tenant_99" },
+    });
+    expect(response.status).toBe(403);
+    expect(payload.error.requestId).toEqual(expect.any(String));
+  });
 });

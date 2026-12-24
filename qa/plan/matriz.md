@@ -17,10 +17,11 @@ Rutas: `api` es `apps/backend-api/src/routes`, `mw` es `apps/backend-api/src/mid
 | HU-18, RN-02, SOL-04 | ALQ-03 | `api/hardening.test.ts` | Cubierto |
 | HU-18, RN-02, SOL-04 | ALQ-04 | `api/hardening.test.ts` | Cubierto |
 | HU-14 | ALQ-05 | `api/rental-requests-rules.test.ts` | Cubierto |
-| SOL-06 | ALQ-06 | `api/rental-requests-rules.test.ts` | Parcial: la API lo permite, la web no tiene botón (DEF-08) |
+| SOL-06 | ALQ-06 | `qa/cuenta.spec.js` | Cubierto |
 | SOL-02 | ALQ-07 | `api/rental-requests-rules.test.ts` | Cubierto |
-| HU-14 | ALQ-08 | — | Pendiente: hoy falla (DEF-07) |
-| HU-20, HU-21, RN-06 | ALQ-09 | `api/contracts.test.ts` | Parcial: falta completar el contrato y el recorrido en la web |
+| HU-14 | ALQ-08 | `api/rental-requests-rules.test.ts` | Cubierto |
+| HU-20, HU-21, RN-06 | ALQ-09 | `api/contracts.test.ts` | Parcial: falta el recorrido en la web |
+| SOL-06, HU-42 | ALQ-10 | `api/rental-requests-cancel.test.ts` | Cubierto con Stripe simulado |
 | HU-03, CAT-07 | PER-01 | `qa/roles.api.spec.js` | Cubierto |
 | HU-03, HU-35 | PER-02 | `qa/roles.api.spec.js` | Cubierto |
 | AUTH-06, RN-04 | PER-03 | `qa/roles.api.spec.js`, `mw/dev-auth-roles.test.ts` | Cubierto |
@@ -38,7 +39,8 @@ Rutas: `api` es `apps/backend-api/src/routes`, `mw` es `apps/backend-api/src/mid
 | HU-57 | PRI-02 | `api/privacy-flow.test.ts` | Cubierto |
 | HU-57 | PRI-03 | `api/privacy-flow.test.ts` | Cubierto |
 | HU-08 | PRI-04 | `api/lands-visibility.test.ts` | Cubierto |
-| HU-57 | PRI-05 | — | Pendiente: hoy falla (DEF-06) |
+| HU-57 | PRI-05 | `api/account-deletion.test.ts`, `qa/cuenta.spec.js`, `e2e/account-deletion.authenticated.spec.js` | Cubierto con Clerk simulado |
+| HU-100 | VIS-01 | `api/visits.test.ts` | Cubierto |
 | HU-02 | PRF-01 | `qa/alquiler.spec.js` | Cubierto |
 | HU-02, HU-60, DASH-05 | PRF-02 | `api/user-preferences.test.ts`, `e2e/preferences.authenticated.spec.js` | Cubierto |
 | HU-40 | LIM-01 | `mw/rate-limit-config.test.ts` | Cubierto |
@@ -47,9 +49,9 @@ Rutas: `api` es `apps/backend-api/src/routes`, `mw` es `apps/backend-api/src/mid
 
 | Estado | Casos |
 |---|---|
-| Cubierto | 23 |
-| Parcial | 5 |
-| Pendiente | 2 |
+| Cubierto | 28 |
+| Parcial | 4 |
+| Pendiente | 0 |
 
 El resto de historias de usuario tiene pruebas propias o no, pero aún no se ha
 revisado: esta matriz solo responde por los flujos críticos.

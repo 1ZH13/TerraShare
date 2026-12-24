@@ -1,10 +1,13 @@
 import { Hono } from "hono";
+import { startsInThePast } from "@terrashare/shared";
 import { requireAuth } from "../middleware/require-auth";
 import { success, failure } from "../lib/api-response";
 import { Visit, Land, Notification } from "../db/schemas";
 import type { AppEnv } from "../types";
 
 export const visitRoutes = new Hono<AppEnv>();
+
+const PAST_VISIT_MESSAGE = "La fecha de la visita no puede ser anterior a hoy.";
 
 /** Estados con los que el dueño puede responder a una solicitud de visita. */
 const VISIT_RESPONSE_STATUSES = ["confirmed", "rescheduled", "rejected"] as const;
@@ -19,6 +22,9 @@ visitRoutes.post("/lands/:id/visits", requireAuth, async (c) => {
 
   if (!body?.proposedDate || !body.proposedTime) {
     return failure(c, 400, "VALIDATION_ERROR", "proposedDate and proposedTime are required");
+  }
+  if (startsInThePast(body.proposedDate)) {
+    return failure(c, 400, "VALIDATION_ERROR", PAST_VISIT_MESSAGE);
   }
 
   const land = await Land.findOne({ id: landId }).lean();
@@ -80,6 +86,10 @@ visitRoutes.patch("/visits/:id", requireAuth, async (c) => {
       "VALIDATION_ERROR",
       `status must be one of: ${VISIT_RESPONSE_STATUSES.join(", ")}`,
     );
+  }
+
+  if (body.proposedDate && startsInThePast(body.proposedDate)) {
+    return failure(c, 400, "VALIDATION_ERROR", PAST_VISIT_MESSAGE);
   }
 
   const visit = await Visit.findOne({ id: visitId }).lean();
