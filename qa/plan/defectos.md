@@ -25,8 +25,8 @@ Hallados el 24 de diciembre de 2026 al preparar el entorno de QA y las pruebas d
 | DEF-19 | Cualquiera puede ligar un chat a la solicitud de otra persona | Media | Corregido |
 | DEF-20 | Un visitante no puede añadir terrenos al comparador | Baja | Corregido |
 | DEF-21 | La ficha del terreno se sale de la pantalla en móvil | Baja | Corregido |
-| DEF-22 | Las alertas de operación no avisan a nadie | Media | Abierto |
-| DEF-23 | No se puede cambiar de idioma | Baja | Abierto |
+| DEF-22 | Las alertas de operación no avisan a nadie | Media | Corregido |
+| DEF-23 | No se puede cambiar de idioma | Baja | Descartado |
 
 ## DEF-01. Solicitudes nuevas fuera de la vista
 
@@ -195,18 +195,21 @@ sesión. Ahora la ficha tiene el botón «Comparar». **Prueba:** COM-01.
 **Esperado:** cabe a lo ancho. **Pasaba:** la barra superior la ensanchaba hasta 479 px.
 **Prueba:** COM-01.
 
-## DEF-22. Alertas que no llegan (abierto)
+## DEF-22. Alertas que no llegan
 
 1. Provocar más de un 10 % de errores en la API.
 
-**Esperado:** aviso por correo o Slack (HU-47). **Pasa:** `checkAlerts` lo detecta, pero nada la
-ejecuta. Falta decidir el canal y a quién avisar. Además, los contadores suman desde que arranca
-la API, así que un pico corto quedaría diluido: habría que medir por ventanas de tiempo.
+**Esperado:** aviso a los administradores (HU-47). **Pasaba:** `checkAlerts` lo detectaba, pero
+nada la ejecutaba, y los contadores sumaban desde el arranque, así que un pico corto se diluía.
 
-## DEF-23. Idiomas sin terminar (abierto)
+Ahora la API revisa cada minuto lo ocurrido en los últimos cinco. Avisa si falla más del 10 % de
+las peticiones o si tardan más de 5 segundos de media, siempre con 20 peticiones como mínimo. El
+aviso llega a las notificaciones de los administradores activos, con enlace al panel. No se repite
+mientras el problema siga, y otro informa de que se resolvió. **Prueba:** `alerts.test.ts` y ALE-01.
+
+## DEF-23. Cambio de idioma (descartado)
 
 1. Buscar cómo ver la web en inglés.
 
-**Esperado:** español e inglés, con detección del idioma (HU-62). **Pasa:** solo la pantalla
-«Privacidad» tiene textos traducidos y no hay selector. Activar la detección ahora mezclaría los
-dos idiomas; antes hay que traducir el resto de pantallas.
+**Decisión:** la web queda solo en español y la traducción, fuera de alcance. Solo «Privacidad»
+tenía textos en inglés, que nadie podía activar; se quitó ese código.

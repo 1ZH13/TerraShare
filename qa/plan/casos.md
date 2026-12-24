@@ -81,3 +81,9 @@ La prueba de cada caso y su estado están en la [matriz](matriz.md).
 | PRF-01 | Media | Elegir «Ofrezco» y entrar desde otro navegador | Se mantiene «Ofrezco» |
 | PRF-02 | Media | Cambiar avisos y teléfono y recargar | Los cambios siguen |
 | LIM-01 | Media | Superar 100 peticiones por minuto | 429 con el tiempo de espera |
+
+## Alertas de operación
+
+| Caso | Prioridad | Pasos | Resultado esperado |
+|---|---|---|---|
+| ALE-01 | Media | Provocar errores en la API y esperar a que cesen | El administrador recibe un solo aviso, con enlace al panel, y otro al resolverse |

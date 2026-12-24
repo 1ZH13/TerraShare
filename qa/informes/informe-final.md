@@ -2,8 +2,8 @@
 
 Ronda del 24 de diciembre de 2026, en local. Los flujos críticos de TerraShare (alquiler, permisos,
 pagos y privacidad) tienen prueba automática y pasan, salvo escribir la contraseña, que solo se
-cubre en parte. Se hallaron 23 defectos: 21 están corregidos y 2 quedan abiertos, a falta de
-decidir qué se quiere. No se han probado un cobro real ni un entorno de producción.
+cubre en parte. Se hallaron 23 defectos: 22 están corregidos y uno se descartó, porque la
+web queda solo en español. No se han probado un cobro real ni un entorno de producción.
 
 ## Resultados
 
@@ -12,16 +12,16 @@ Pasada completa desde `qa:reset`, con el entorno reconstruido:
 | Herramienta | Qué comprueba | Resultado |
 |---|---|---|
 | Bun, paquete compartido | Reglas comunes | 21 de 21 |
-| Bun, API | Rutas, permisos, pagos y límites | 574 de 574 |
+| Bun, API | Rutas, permisos, pagos y límites | 579 de 579 |
 | Bun, servidor MCP | Sus herramientas y permisos | 380 de 380 |
-| Bun, web | Lógica de la interfaz | 58 de 58 |
+| Bun, web | Lógica de la interfaz | 56 de 56 |
 | Playwright, API simulada | Pantallas, accesibilidad y sesión | 61 de 61, tres veces seguidas |
-| Playwright, QA | Web, API y base reales | 11 de 11 |
+| Playwright, QA | Web, API y base reales | 12 de 12 |
 | Postman | Todos los grupos de la API | 105 peticiones, 307 comprobaciones |
 | Karate | Alquiler, permisos y filtro por área | 61 de 61 |
 | Selenium y Screenplay | Recorridos en Edge | 8 de 8 |
 | Playwright, pago | Tarjeta aceptada, rechazada y con 3D Secure, en Stripe de prueba | 3 de 3, dos veces seguidas y otra al final |
-| k6 | Catálogo con unos 5 000 terrenos | 3 cargas dentro de sus umbrales, a solas; ver abajo |
+| k6 | Catálogo con unos 5 000 terrenos | 3 cargas dentro de sus umbrales; ver abajo |
 
 Los tipos de la API, la web y el servidor MCP también compilan sin errores.
 
@@ -35,12 +35,12 @@ Con los 8 GB del portátil casi llenos, una ejecución se cortó antes de empeza
 
 | Carga | Mediana | p95 | Errores |
 |---|---|---|---|
-| Humo, 1 persona | 10 ms | 36 ms | 0 % |
-| Normal, 30 peticiones por segundo | 8 ms | 41 ms | 0 % |
-| Pico, 80 peticiones por segundo | 12 ms | 586 ms | 0 % |
+| Humo, 1 persona | 7 ms | 22 ms | 0 % |
+| Normal, 30 peticiones por segundo | 6 ms | 16 ms | 0 % |
+| Pico, 80 peticiones por segundo | 5 ms | 16 ms | 0 % |
 
-Al final de la pasada completa, el pico superó su umbral (p95 de 1,57 s y 184 peticiones sin lanzar).
-Repetido a solas dos veces con el mismo código, pasó; lo más probable es la falta de memoria.
+En una pasada anterior el pico superó su umbral (p95 de 1,57 s y 184 peticiones sin lanzar). A solas
+pasó dos veces con el mismo código, y también en esta pasada; lo más probable es la falta de memoria.
 Son medidas de este portátil y varían entre ejecuciones; [k6](../k6/README.md) explica los umbrales.
 
 ## Defectos
@@ -68,15 +68,15 @@ Son medidas de este portátil y varían entre ejecuciones; [k6](../k6/README.md)
 | DEF-19 | Cualquiera puede ligar un chat a la solicitud de otra persona | Media | Corregido | `chat-request.test.ts` |
 | DEF-20 | Un visitante no puede añadir terrenos al comparador | Baja | Corregido | COM-01 |
 | DEF-21 | La ficha del terreno se sale de la pantalla en móvil | Baja | Corregido | COM-01 |
-| DEF-22 | Las alertas de operación no avisan a nadie | Media | Abierto | `alerts.test.ts` cubre las reglas |
-| DEF-23 | No se puede cambiar de idioma | Baja | Abierto | `i18n.test.ts` cubre los textos |
+| DEF-22 | Las alertas de operación no avisan a nadie | Media | Corregido | `alerts.test.ts`, ALE-01 |
+| DEF-23 | No se puede cambiar de idioma | Baja | Descartado | Fuera de alcance |
 
 El detalle y los pasos están en [defectos](../plan/defectos.md).
 
 ## Cobertura
 
 La [matriz](../plan/matriz.md) recorre todos los requisitos del PRD y las 101 historias de usuario:
-111 filas cubiertas, 18 parciales, 1 sin prueba, 1 sin implementar y 1 fuera de alcance. «Cubierta»
+111 filas cubiertas, 17 parciales, 1 sin prueba, 2 sin implementar y 1 fuera de alcance. «Cubierta»
 significa que hay una prueba del resultado principal, no de todas las combinaciones.
 
 ## Riesgos y lo que no se ha cubierto
@@ -90,8 +90,7 @@ significa que hay una prueba del resultado principal, no de todas las combinacio
 | Carga al escribir, pagar o iniciar sesión | k6 solo mide el catálogo y el detalle |
 | Otros navegadores y móviles | Solo se usan Edge y Chromium de escritorio |
 | Karate, Selenium y k6 | Se ejecutan en local; GitHub Actions no los lanza |
-| Alertas de operación | Las reglas están probadas, pero la API no avisa a nadie (DEF-22) |
-| Idiomas | Solo «Privacidad» está traducida (DEF-23) |
+| Alertas de operación | Llegan dentro de la aplicación: si la API o la base se caen, no pueden avisar |
 | Dependencias de Newman | Dos avisos sin versión corregida (`@faker-js/faker`, alto; `csv-parse`, medio). Solo se usa para probar en local y en CI |
 | Driver de MongoDB de las pruebas | Tres avisos (crítico, alto y medio) en la copia 7.5.0 que trae `mongodb-memory-server`. La aplicación usa versiones ya corregidas |
 
@@ -103,4 +102,4 @@ Sin prueba automática: la recuperación de contraseña, que gestiona Clerk.
 |---|---|
 | Los casos de prioridad alta tienen prueba automática y pasan | En parte: SES-01 es parcial |
 | Ningún defecto crítico o alto abierto | Sí |
-| Los defectos abiertos están anotados con su motivo | Sí: DEF-22 y DEF-23 |
+| Los defectos abiertos están anotados con su motivo | No queda ninguno abierto |
