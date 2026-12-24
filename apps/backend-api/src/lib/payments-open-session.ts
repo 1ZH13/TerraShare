@@ -9,6 +9,9 @@ export const DEV_SESSION_PREFIX = "cs_dev_";
 /** Un pago `failed` sigue contando: Stripe deja reintentar en la misma sesión. */
 export const UNSETTLED_STATUSES = ["pending", "processing", "failed"];
 
+/** Pagos ya cobrados, aunque se haya devuelto una parte. */
+export const PAID_STATUSES = ["paid", "partially_refunded"];
+
 export type OpenPayment = {
   id: string;
   status: string;
@@ -99,7 +102,8 @@ export function findUnsettledPayments(requestId: string): Promise<OpenPayment[]>
 /**
  * Cierra en Stripe los pagos abiertos de una solicitud, para que nunca haya dos
  * que se puedan cobrar. Con `canReuse` conserva y devuelve la página de pago más
- * reciente que cumpla. Lanza `PaymentInProgressError` si alguno se está cobrando.
+ * reciente que cumpla. Lanza `PaymentInProgressError` si alguno se está cobrando o
+ * ya se cobró.
  * Hay que llamarla dentro de `withRequestLock`.
  */
 export async function closeOpenPayments(
@@ -107,6 +111,10 @@ export async function closeOpenPayments(
   requestId: string,
   options: { canReuse?: (payment: OpenPayment) => boolean; onlySessions?: boolean } = {},
 ): Promise<OpenPayment | null> {
+  if (await Payment.exists({ rentalRequestId: requestId, status: { $in: PAID_STATUSES } })) {
+    throw new PaymentInProgressError();
+  }
+
   const payments = (await findUnsettledPayments(requestId)).filter(
     (payment) => !options.onlySessions || payment.stripeSessionId,
   );

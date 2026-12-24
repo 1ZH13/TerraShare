@@ -62,10 +62,10 @@ const openPage = () =>
     body: { rentalRequestId: "rr_seed_01", currency: "USD" },
   });
 
-const openCheckout = () =>
+const openCheckout = (idempotencyKey?: string) =>
   requestJson("/api/v1/payments/checkout-session", {
     method: "POST",
-    headers: TENANT,
+    headers: { ...TENANT, ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}) },
     body: {
       rentalRequestId: "rr_seed_01",
       currency: "USD",
@@ -151,6 +151,38 @@ describe("Intentos de pago abiertos", () => {
 
     expect((await openPage()).response.status).toBe(409);
     expect(stripe.intents).toHaveLength(0);
+  });
+
+  it("Checkout rechaza un segundo pago mientras Stripe procesa el anterior", async () => {
+    await openPage();
+    stripe.intents[0].status = "processing";
+    const fromPage = await openPage();
+    const key = crypto.randomUUID();
+
+    // Pulsar otra vez el botón (misma clave) debe dar la misma respuesta.
+    for (const rejected of [await openCheckout(key), await openCheckout(key)]) {
+      expect(rejected.response.status).toBe(409);
+      expect(rejected.payload.error.code).toBe(fromPage.payload.error.code);
+      expect(rejected.payload.error.message).toBe(fromPage.payload.error.message);
+      expect(rejected.payload.error.message).toBe("Ya hay un pago en curso para esta solicitud");
+    }
+    expect(stripe.sessions.size).toBe(0);
+    expect(await Payment.countDocuments({ rentalRequestId: "rr_seed_01" })).toBe(1);
+
+    // Si aquel cobro no llega a completarse, la misma clave ya puede pagar.
+    stripe.intents[0].status = "canceled";
+    expect((await openCheckout(key)).response.status).toBe(201);
+  });
+
+  it("ni Checkout ni la pantalla de pago cobran otra vez si ya hay un pago cobrado", async () => {
+    await openPage();
+    for (const status of ["paid", "partially_refunded"]) {
+      await Payment.updateMany({ rentalRequestId: "rr_seed_01" }, { status });
+      expect((await openCheckout()).response.status).toBe(409);
+      expect((await openPage()).response.status).toBe(409);
+    }
+    expect(stripe.intents).toHaveLength(1);
+    expect(stripe.sessions.size).toBe(0);
   });
 
   it("una página de Checkout nueva cierra la anterior y el intento de la web", async () => {

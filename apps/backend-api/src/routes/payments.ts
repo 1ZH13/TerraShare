@@ -430,14 +430,11 @@ paymentRoutes.post("/payments/checkout-session", requireAuth, async (c) => {
   const paymentId = `pay_${crypto.randomUUID()}`;
 
   return withRequestLock(request.id, async () => {
-    // Reservar la clave antes de crear: si otra petición concurrente ganó la
-    // carrera, devolvemos su sesión en lugar de crear otra.
+    // Otra petición con la misma clave pudo terminar mientras se esperaba el turno:
+    // se mira antes de cerrar nada, para no caducar su sesión.
     if (idempotencyKey) {
-      const reserved = await reserveIdempotencyKey(idempotencyKey, "checkout-session", paymentId);
-      if (!reserved) {
-        const winnerId = await findPaymentIdByIdempotencyKey(idempotencyKey);
-        if (winnerId) return existingSessionResponse(c, winnerId);
-      }
+      const winnerId = await findPaymentIdByIdempotencyKey(idempotencyKey);
+      if (winnerId) return existingSessionResponse(c, winnerId);
     }
 
     const stripe = getStripeClient();
@@ -445,8 +442,17 @@ paymentRoutes.post("/payments/checkout-session", requireAuth, async (c) => {
       try {
         await closeOpenPayments(stripe, request.id);
       } catch (err) {
-        // Este endpoint no avisa de un cobro en curso: responde como siempre.
-        if (!(err instanceof PaymentInProgressError)) throw err;
+        if (err instanceof PaymentInProgressError) return failure(c, 409, "CONFLICT", err.message);
+        throw err;
+      }
+    }
+
+    // Se reserva después de rechazar: una clave sin pago bloquearía el reintento.
+    if (idempotencyKey) {
+      const reserved = await reserveIdempotencyKey(idempotencyKey, "checkout-session", paymentId);
+      if (!reserved) {
+        const winnerId = await findPaymentIdByIdempotencyKey(idempotencyKey);
+        if (winnerId) return existingSessionResponse(c, winnerId);
       }
     }
 
