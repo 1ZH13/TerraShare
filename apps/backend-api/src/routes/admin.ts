@@ -49,6 +49,9 @@ adminRoutes.get("/admin/migrations", requireAuth, requireAdmin, async (c) => {
   });
 });
 
+/** Mongo guarda el id público como `clerkUserId`; el panel lo necesita en `id`. */
+const withPublicId = <T extends { clerkUserId: string }>(user: T) => ({ ...user, id: user.clerkUserId });
+
 adminRoutes.get("/admin/users", requireAuth, requireAdmin, async (c) => {
   const role = c.req.query("role") as "user" | "admin" | undefined;
   const status = c.req.query("status") as UserStatus | undefined;
@@ -81,7 +84,7 @@ adminRoutes.get("/admin/users", requireAuth, requireAdmin, async (c) => {
   const start = (page - 1) * pageSize;
 
   return success(c, {
-    items: users.slice(start, start + pageSize),
+    items: users.slice(start, start + pageSize).map(withPublicId),
     total,
     pagination: { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) },
   });
@@ -94,7 +97,7 @@ adminRoutes.get("/admin/users/:userId", requireAuth, requireAdmin, async (c) => 
   if (!user) {
     return failure(c, 404, "NOT_FOUND", "User not found");
   }
-  return success(c, user);
+  return success(c, withPublicId(user));
 });
 
 adminRoutes.patch("/admin/users/:userId/status", requireAuth, requireAdmin, async (c) => {
@@ -137,7 +140,7 @@ adminRoutes.patch("/admin/users/:userId/status", requireAuth, requireAdmin, asyn
   });
 
   const updated = (await User.findOne({ clerkUserId: userId }).lean()) ?? store.users.get(userId);
-  return success(c, updated);
+  return success(c, updated && withPublicId(updated));
 });
 
 adminRoutes.get("/admin/leads", requireAuth, requireAdmin, async (c) => {
