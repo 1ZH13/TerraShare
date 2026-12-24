@@ -7,7 +7,7 @@
     "dev": "npm-run-all --parallel dev:api dev:web",
     "dev:api": "cd apps/backend-api && npm run dev",
     "dev:web": "cd apps/web && npm run dev",
-    "install:all": "bun install && cd packages/shared && bun install && cd ../../apps/backend-api && bun install && cd ../mcp-server && bun install && cd ../web && bun install",
+    "install:all": "bun install && cd packages/shared && bun install && cd ../../apps/backend-api && bun install && cd ../mcp-server && bun install && cd ../web && bun install && cd ../../qa && bun install",
     "build": "npm-run-all --parallel build:api build:web",
     "build:api": "cd apps/backend-api && npm run build",
     "build:web": "cd apps/web && npm run build",
@@ -20,7 +20,8 @@
     "test:e2e:qa": "cd apps/web && bun run test:e2e:qa",
     "qa:up": "node qa/entorno.mjs up",
     "qa:reset": "node qa/entorno.mjs reset",
-    "qa:down": "node qa/entorno.mjs down"
+    "qa:down": "node qa/entorno.mjs down",
+    "qa:postman": "cd qa && bun run postman"
   },
   "devDependencies": {
     "npm-run-all2": "^8.0.4"
