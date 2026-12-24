@@ -23,6 +23,8 @@ export const envSchema = z.object({
   BACKUP_ENCRYPTION_KEY: z.string().optional(),
   BACKUP_DIR: z.string().optional(),
   // Peticiones por minuto. Las pruebas de carga las suben en su entorno.
+  /** Cada cuánto se revisan las alertas de operación; abarcan 5 revisiones. */
+  ALERTS_INTERVAL_SECONDS: z.coerce.number().int().positive().default(60),
   RATE_LIMIT_IP_PER_MINUTE: z.coerce.number().int().positive().default(100),
   RATE_LIMIT_USER_PER_MINUTE: z.coerce.number().int().positive().default(200),
 });
@@ -79,6 +81,7 @@ export const env = {
   },
   stripeSecretKey: parsed.STRIPE_SECRET_KEY,
   stripeWebhookSecret: parsed.STRIPE_WEBHOOK_SECRET,
+  alertsIntervalSeconds: parsed.ALERTS_INTERVAL_SECONDS,
   platformFeeBps: parsed.STRIPE_PLATFORM_FEE_BPS,
   whatsappContactEnabled: parsed.WHATSAPP_CONTACT_ENABLED === "true",
   /** Siembra forzada aunque la BD ya tenga datos. Intención explícita del operador. */

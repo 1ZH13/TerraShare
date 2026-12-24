@@ -5,7 +5,6 @@ import { esES } from "@clerk/localizations/es-ES";
 import { getClerkAppearance } from "../clerkAppearance";
 import { useTheme } from "../hooks/useTheme";
 import ErrorBoundary from "../components/ErrorBoundary";
-import "../i18n";
 import "../styles.css";
 import "../styles/tokens.css";
 import "../styles/base.css";

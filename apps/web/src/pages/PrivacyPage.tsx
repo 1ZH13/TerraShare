@@ -1,13 +1,11 @@
 import { useState } from "react";
 import { useAuth, useClerk } from "@clerk/clerk-react";
-import { useTranslation } from "react-i18next";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
 
 export default function PrivacyPage() {
   const { getToken } = useAuth();
   const { signOut } = useClerk();
-  const { t } = useTranslation();
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [exportData, setExportData] = useState<any>(null);
@@ -65,17 +63,17 @@ export default function PrivacyPage() {
   return (
     <div>
       <div className="section-header">
-        <h1>{t("privacy.title")}</h1>
-        <p>{t("privacy.subtitle")}</p>
+        <h1>Privacidad y datos</h1>
+        <p>Gestiona tus datos personales y tu cuenta</p>
       </div>
 
       <div className="glass-panel" style={{ marginTop: "1.5rem" }}>
-        <h3 style={{ margin: "0 0 0.5rem" }}>{t("privacy.export_title")}</h3>
+        <h3 style={{ margin: "0 0 0.5rem" }}>Exportar mis datos</h3>
         <p style={{ margin: "0 0 1rem", opacity: 0.7, fontSize: "0.9rem" }}>
-          {t("privacy.export_desc")}
+          Descarga una copia de tus datos personales almacenados en la plataforma (RGPD).
         </p>
         <button data-testid="privacy-export-button" className="btn btn-primary" onClick={handleExport} disabled={exporting}>
-          {exporting ? "Exportando..." : t("privacy.export_button")}
+          {exporting ? "Exportando..." : "Exportar datos"}
         </button>
         {exportData && (
           <div style={{ marginTop: "1rem" }}>
@@ -98,18 +96,18 @@ export default function PrivacyPage() {
       </div>
 
       <div className="glass-panel" style={{ marginTop: "1.5rem", border: "1px solid rgba(239,68,68,0.3)" }}>
-        <h3 style={{ margin: "0 0 0.5rem", color: "var(--danger)" }}>{t("privacy.delete_title")}</h3>
+        <h3 style={{ margin: "0 0 0.5rem", color: "var(--danger)" }}>Eliminar mi cuenta</h3>
         <p style={{ margin: "0 0 1rem", opacity: 0.7, fontSize: "0.9rem" }}>
-          {t("privacy.delete_desc")}
+          Elimina tu cuenta de forma permanente. Tus datos personales se anonimizarán.
         </p>
         {!confirmDelete ? (
           <button data-testid="privacy-delete-button" className="btn btn-ghost" style={{ borderColor: "var(--danger)", color: "var(--danger)" }} onClick={() => setConfirmDelete(true)}>
-            {t("privacy.delete_button")}
+            Eliminar cuenta
           </button>
         ) : (
           <>
           <p data-testid="privacy-delete-warning" style={{ margin: "0 0 1rem", fontWeight: 600 }}>
-            {t("privacy.delete_warning")}
+            Es definitivo: no podrás volver a entrar ni recuperar la cuenta, y tus terrenos se retirarán del catálogo.
           </p>
           <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
             <span style={{ fontWeight: 600 }}>¿Estás seguro?</span>
@@ -131,7 +129,7 @@ export default function PrivacyPage() {
       )}
 
       <div className="glass-panel" style={{ marginTop: "1.5rem" }}>
-        <h3 style={{ margin: "0 0 0.5rem" }}>{t("privacy.retention_title")}</h3>
+        <h3 style={{ margin: "0 0 0.5rem" }}>Retención de datos</h3>
         <ul style={{ margin: 0, paddingLeft: "1.5rem", opacity: 0.8 }}>
           <li>Tus datos de perfil se mantienen mientras tu cuenta esté activa.</li>
           <li>Los terrenos publicados se conservan según su estado.</li>
