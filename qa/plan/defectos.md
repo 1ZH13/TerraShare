@@ -21,6 +21,12 @@ Hallados el 24 de diciembre de 2026 al preparar el entorno de QA y las pruebas d
 | DEF-15 | Con 6 o más pendientes, la solicitud desaparece al responderla | Baja | Corregido |
 | DEF-16 | El catálogo se vuelve muy lento con miles de terrenos | Media | Corregido |
 | DEF-17 | Falta el filtro por área que pide el PRD | Baja | Corregido |
+| DEF-18 | El historial de la solicitud no guarda los cambios que hace el pago | Media | Corregido |
+| DEF-19 | Cualquiera puede ligar un chat a la solicitud de otra persona | Media | Corregido |
+| DEF-20 | Un visitante no puede añadir terrenos al comparador | Baja | Corregido |
+| DEF-21 | La ficha del terreno se sale de la pantalla en móvil | Baja | Corregido |
+| DEF-22 | Las alertas de operación no avisan a nadie | Media | Abierto |
+| DEF-23 | No se puede cambiar de idioma | Baja | Abierto |
 
 ## DEF-01. Solicitudes nuevas fuera de la vista
 
@@ -156,3 +162,51 @@ todos los terrenos en cada visita. **Prueba:** `qa:k6` y `lands-filters.test.ts`
 **Esperado:** filtrar por un rango de área (CAT-05). **Pasaba:** no existía ni en la web ni en la
 API; solo se podía ordenar por área. Ahora está en la web, la API, las búsquedas guardadas y el
 servidor MCP. **Prueba:** FIL-01, FIL-02 y `lands-filters.test.ts`.
+
+## DEF-18. Historial incompleto
+
+1. Aprobar una solicitud, iniciar el pago y completarlo.
+2. Mirar sus eventos en la auditoría.
+
+**Esperado:** todos los cambios de estado (SOL-05). **Pasaba:** faltaban «pendiente de pago» y
+«pagada», también al iniciar el pago desde el servidor MCP. Lo ocurrido antes del arreglo no se
+puede reconstruir. **Prueba:** `rental-request-history.test.ts`.
+
+## DEF-19. Chat ligado a una solicitud ajena
+
+1. Como una tercera persona, `POST /chats` con el `rentalRequestId` de otra.
+
+**Esperado:** 403. **Pasaba:** respondía 201, sin comprobar que la solicitud existiera ni de quién
+era. No daba acceso a sus mensajes ni a sus datos. Además, dos solicitudes del mismo terreno
+compartían chat. Ahora cada una tiene el suyo, solo entre sus dos partes.
+**Prueba:** `chat-request.test.ts`.
+
+## DEF-20. Comparador sin visitantes
+
+1. Sin iniciar sesión, abrir la ficha de un terreno e intentar compararlo.
+
+**Esperado:** se puede añadir (HU-98). **Pasaba:** solo se podía desde el catálogo, que exige
+sesión. Ahora la ficha tiene el botón «Comparar». **Prueba:** COM-01.
+
+## DEF-21. Ficha más ancha que el móvil
+
+1. Abrir la ficha de un terreno en una pantalla de 390 px.
+
+**Esperado:** cabe a lo ancho. **Pasaba:** la barra superior la ensanchaba hasta 479 px.
+**Prueba:** COM-01.
+
+## DEF-22. Alertas que no llegan (abierto)
+
+1. Provocar más de un 10 % de errores en la API.
+
+**Esperado:** aviso por correo o Slack (HU-47). **Pasa:** `checkAlerts` lo detecta, pero nada la
+ejecuta. Falta decidir el canal y a quién avisar. Además, los contadores suman desde que arranca
+la API, así que un pico corto quedaría diluido: habría que medir por ventanas de tiempo.
+
+## DEF-23. Idiomas sin terminar (abierto)
+
+1. Buscar cómo ver la web en inglés.
+
+**Esperado:** español e inglés, con detección del idioma (HU-62). **Pasa:** solo la pantalla
+«Privacidad» tiene textos traducidos y no hay selector. Activar la detección ahora mezclaría los
+dos idiomas; antes hay que traducir el resto de pantallas.

@@ -9,7 +9,7 @@ import { requireAuth } from "../middleware/require-auth";
 import { createAuditEvent } from "../store/audit";
 import { visiblePhone } from "../lib/contact-visibility";
 import { getStore } from "../store/in-memory-db";
-import { Chat, ChatMessage, Land, User } from "../db/schemas";
+import { Chat, ChatMessage, Land, RentalRequest, User } from "../db/schemas";
 import type { AppEnv } from "../types";
 
 function isParticipant(chat: { participants: { userId: string }[] }, userId: string) {
@@ -93,9 +93,36 @@ chatRoutes.post("/chats", requireAuth, async (c) => {
     return failure(c, 403, "FORBIDDEN", "Current user must be part of chat participants");
   }
 
-  const land = body.landId ? await Land.findOne({ id: body.landId }).lean() : null;
-  if (body.landId && !land) {
+  const request = body.rentalRequestId
+    ? await RentalRequest.findOne({ id: body.rentalRequestId }).lean()
+    : null;
+  if (body.rentalRequestId && !request) {
+    return failure(c, 404, "NOT_FOUND", "Rental request not found");
+  }
+
+  const landId = request?.landId ?? body.landId;
+  const land = landId ? await Land.findOne({ id: landId }).lean() : null;
+  if (landId && !land) {
     return failure(c, 404, "NOT_FOUND", "Land not found");
+  }
+
+  // El chat de una solicitud es solo de sus dos partes, sin importar qué
+  // participantes envíe el cliente.
+  if (request && land) {
+    const parties = [
+      { userId: request.tenantId, role: "tenant" as const },
+      { userId: land.ownerId, role: "owner" as const },
+    ];
+    if (!isParticipant({ participants: parties }, authUser.id)) {
+      return failure(c, 403, "FORBIDDEN", "Not allowed to open a chat for this rental request");
+    }
+    const outsider = body.participants.some(
+      (p) => !parties.some((party) => party.userId === p.userId && party.role === p.role),
+    );
+    if (outsider || (body.landId && body.landId !== request.landId)) {
+      return failure(c, 422, "BUSINESS_RULE_VIOLATION", "Chat does not match the rental request");
+    }
+    body.participants = parties;
   }
 
   // Un dueño no puede abrir un chat como interesado sobre su propio terreno:
@@ -130,21 +157,26 @@ chatRoutes.post("/chats", requireAuth, async (c) => {
     participants.push({ userId: land.ownerId, role: "owner" });
   }
 
-  // Preguntar otra vez por el mismo terreno continúa la conversación abierta.
-  if (land && opensAsTenant) {
+  // Preguntar otra vez por el mismo terreno, o abrir de nuevo el chat de una
+  // solicitud, continúa la conversación abierta.
+  if (land && (request || opensAsTenant)) {
     const existing = await Chat.findOne({
       landId: land.id,
+      ...(request && { rentalRequestId: request.id }),
       status: "active",
       "participants.userId": { $all: participants.map((p) => p.userId) },
       participants: { $size: participants.length },
-    }).lean();
+    })
+      // El del terreno, sin solicitud, va primero.
+      .sort({ rentalRequestId: 1 })
+      .lean();
     if (existing) return success(c, existing);
   }
 
   const chat = await Chat.create({
     id: `chat_${crypto.randomUUID()}`,
-    landId: body.landId,
-    rentalRequestId: body.rentalRequestId,
+    landId,
+    rentalRequestId: request?.id,
     participants,
     status: "active",
   });

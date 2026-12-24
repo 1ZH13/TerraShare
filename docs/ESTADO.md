@@ -31,6 +31,7 @@ que no se deduce del código; el detalle vive en los documentos enlazados.
 ## Pendiente
 
 - Sin probar: un cobro con dinero real. `bun run qa:pago` usa Stripe en modo de prueba.
+- Por decidir: a dónde avisan las alertas (DEF-22) y si se traduce la web (DEF-23).
 - `BACKUP_ENCRYPTION_KEY` es opcional: sin ella no hay respaldos desde el panel.
 
 ## Trampas conocidas

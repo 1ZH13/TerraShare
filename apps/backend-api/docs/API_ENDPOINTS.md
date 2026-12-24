@@ -106,7 +106,7 @@ La redirección tras pagar no confirma nada: el estado lo fija el webhook o `/pa
 
 | Método | Ruta | Acceso | Para qué |
 |---|---|---|---|
-| GET, POST | `/chats` | sesión | Listar o abrir (reutiliza el abierto) |
+| GET, POST | `/chats` | sesión | Listar o abrir (reutiliza el abierto). Con `rentalRequestId`, solo las dos partes de esa solicitud |
 | GET, POST | `/chats/:chatId/messages` | partes | Leer o enviar mensajes |
 | GET | `/chats/:chatId/external-contact` | partes | Contacto por WhatsApp, si está activado |
 | GET | `/notifications` | sesión | Mis notificaciones |

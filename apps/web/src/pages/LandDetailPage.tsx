@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useClerk, useUser } from "@clerk/clerk-react";
 import type { LandDto, PublicOwnerProfileDto } from "@terrashare/shared";
 import {
+  Columns2,
   Heart,
   Share2,
   MapPin,
@@ -29,6 +30,7 @@ import { createChat, getLandById, createReport, getOwnerPublicProfile, photoSrc,
 import BackLink from "../components/BackLink";
 import VisitModal from "../components/VisitModal";
 import type { ReportReason } from "../services/api";
+import { useCompareLands } from "../hooks/useCompareLands";
 import { useFavorites } from "../hooks/useFavorites";
 import { monthlyPrice } from "../lib/land-price";
 import "./detail.css";
@@ -104,6 +106,7 @@ export default function LandDetailPage() {
   const [visitFeedback, setVisitFeedback] = useState("");
 
   // Favoritos: solo consultamos el backend si hay sesión.
+  const compare = useCompareLands();
   const { isFavorite, toggle: toggleFavorite } = useFavorites({ enabled: Boolean(isSignedIn) });
 
   const handleToggleFavorite = () => {
@@ -312,6 +315,29 @@ export default function LandDetailPage() {
             <Heart size={18} fill={isFavorite(id!) ? "currentColor" : "none"} />{" "}
             {isFavorite(id!) ? "Guardado" : "Guardar"}
           </button>
+          {/* Comparador (HU-98): también sin sesión, la lista vive en el navegador. */}
+          <button
+            type="button"
+            data-testid="land-compare-button"
+            className={`det-nav__action${compare.isCompared(id!) ? " is-active" : ""}`}
+            title={
+              compare.isCompared(id!)
+                ? "Quitar de la comparación"
+                : compare.isFull
+                  ? `Solo puedes comparar hasta ${compare.max} terrenos`
+                  : "Añadir a la comparación"
+            }
+            aria-pressed={compare.isCompared(id!)}
+            disabled={compare.isFull && !compare.isCompared(id!)}
+            onClick={() => compare.toggle(id!)}
+          >
+            <Columns2 size={17} /> Comparar
+          </button>
+          {compare.count > 0 && (
+            <Link to="/compare" data-testid="land-compare-link" className="det-nav__action">
+              Ver comparación ({compare.count})
+            </Link>
+          )}
           <button
             type="button"
             className="det-nav__action"

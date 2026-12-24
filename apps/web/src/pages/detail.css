@@ -43,6 +43,7 @@
 }
 .det-nav__action:hover { color: var(--ts-clay); }
 .det-nav__action.is-active { color: var(--ts-clay); }
+.det-nav__action:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ── contenido ───────────────────────────────────────────────────────────── */
 .det-wrap { max-width: 1200px; margin: 0 auto; padding: 34px 40px 70px; }
@@ -455,6 +456,11 @@ a.det-btn { text-decoration: none; }
 .det-report__error { color: #a5573a; font-size: 13px; margin: 10px 0 0; }
 .det-report__actions { display: flex; gap: 10px; margin-top: 20px; }
 .det-report__actions .det-btn { margin-bottom: 0; }
+
+@media (max-width: 900px) {
+  .det-nav { flex-wrap: wrap; row-gap: 12px; }
+  .det-nav__actions { flex: 1 0 100%; flex-wrap: wrap; row-gap: 8px; }
+}
 
 @media (max-width: 560px) {
   .det-nav, .det-wrap { padding-left: 20px; padding-right: 20px; }

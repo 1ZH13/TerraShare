@@ -202,10 +202,20 @@ export async function createPaymentSession(
     }
 
     // El filtro evita deshacer un cobro que llegó mientras tanto.
-    await RentalRequest.updateOne(
+    const before = await RentalRequest.findOneAndUpdate(
       { id: request.id, status: { $in: PAYABLE_STATUSES } },
       { status: "pending_payment", updatedAt: new Date() },
-    );
+      { returnDocument: "before" },
+    ).lean();
+    if (before && before.status !== "pending_payment") {
+      await createAuditEvent({
+        actor: { id: actingUser.id, role: actingUser.role },
+        entity: "rental_request",
+        action: "status_changed",
+        entityId: request.id,
+        metadata: { from: before.status, to: "pending_payment" },
+      });
+    }
 
     if (!open) {
       await createAuditEvent({
