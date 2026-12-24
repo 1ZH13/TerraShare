@@ -18,6 +18,13 @@ La prueba de cada caso y su estado están en la [matriz](matriz.md).
 | ALQ-09 | Alta | Firmar y completar el contrato | Pasa de borrador a activo y a completado |
 | ALQ-10 | Alta | Cancelar con la página de pago abierta | El pago se cierra; si ya se está cobrando, no se cancela |
 
+## Catálogo
+
+| Caso | Prioridad | Pasos | Resultado esperado |
+|---|---|---|---|
+| FIL-01 | Media | Filtrar por área mínima, máxima o ambas | Solo salen terrenos dentro del rango, con los extremos incluidos |
+| FIL-02 | Baja | Poner un mínimo mayor que el máximo o un valor negativo | La web lo explica y no busca; la API responde 400 |
+
 ## Sesión
 
 | Caso | Prioridad | Pasos | Resultado esperado |

@@ -6,10 +6,10 @@ y las [historias de usuario](../../docs/historias-usuario/index.html). Los resul
 
 | Estado | Filas | Significado |
 |---|---|---|
-| Cubierto | 104 | Una prueba automática comprueba el resultado esperado |
+| Cubierto | 106 | Una prueba automática comprueba el resultado esperado |
 | Parcial | 16 | Se comprueba una parte; se indica cuál falta |
 | Sin prueba | 6 | Existe en la aplicación, sin prueba automática |
-| No implementado | 2 | La aplicación no lo tiene |
+| No implementado | 1 | La aplicación no lo tiene |
 | Fuera de alcance | 1 | No aplica a este proyecto |
 
 `bun run qa:matriz` comprueba que los enlaces existen y que no falta ningún requisito. «Postman 05»
@@ -31,6 +31,8 @@ Cada caso está descrito en [casos de prueba](casos.md).
 | HU-14 | ALQ-08 | [api/rental-requests-rules](../../apps/backend-api/src/routes/rental-requests-rules.test.ts), Postman 05, [karate/fechas](../karate/src/test/resources/alquiler/fechas.feature) | Cubierto | Pasa |
 | HU-20, HU-21, RN-06 | ALQ-09 | [api/contracts](../../apps/backend-api/src/routes/contracts.test.ts), Postman 07, [karate/flujo-completo](../karate/src/test/resources/alquiler/flujo-completo.feature), [selenium/AlquilerTest](../selenium/src/test/java/terrashare/objetivos/AlquilerTest.java) | Cubierto | Pasa |
 | SOL-06, HU-42 | ALQ-10 | [api/rental-requests-cancel](../../apps/backend-api/src/routes/rental-requests-cancel.test.ts), [karate/respuesta](../karate/src/test/resources/alquiler/respuesta.feature) | Cubierto con Stripe simulado | Pasa |
+| CAT-05 | FIL-01 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts), [lib/match-saved-searches](../../apps/backend-api/src/lib/match-saved-searches.test.ts), [mcp/search-lands](../../apps/mcp-server/src/tools/search-lands.test.ts), [karate/area](../karate/src/test/resources/catalogo/area.feature), [qa/catalogo](../../apps/web/tests/qa/catalogo.spec.js), Postman 03 | Cubierto | Pasa |
+| CAT-05 | FIL-02 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts), [karate/area](../karate/src/test/resources/catalogo/area.feature), [qa/catalogo](../../apps/web/tests/qa/catalogo.spec.js), Postman 03 | Cubierto | Pasa |
 | HU-01 | SES-01 | [selenium/AccesoTest](../selenium/src/test/java/terrashare/objetivos/AccesoTest.java) | Parcial: no se escribe la contraseña | Pasa |
 | HU-03, CAT-07 | PER-01 | [qa/roles.api](../../apps/web/tests/qa/roles.api.spec.js) | Cubierto | Pasa |
 | HU-03, HU-35 | PER-02 | [qa/roles.api](../../apps/web/tests/qa/roles.api.spec.js), [karate/roles](../karate/src/test/resources/permisos/roles.feature), [selenium/AccesoTest](../selenium/src/test/java/terrashare/objetivos/AccesoTest.java) | Cubierto | Pasa |
@@ -78,7 +80,6 @@ Se han enlazado a las pruebas que ya existían; no tienen un caso escrito aparte
 |---|---|---|---|
 | HU-05, CAT-01 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts), [k6/catalogo](../k6/catalogo.js) | Cubierto | Pasa |
 | HU-06, CAT-02, CAT-03, CAT-04 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts), [web/catalog-filters](../../apps/web/src/lib/catalog-filters.test.ts) | Cubierto | Pasa |
-| CAT-05 | — | No implementado: ver DEF-17 | — |
 | CAT-06 | [e2e/catalog-map.authenticated](../../apps/web/tests/e2e/catalog-map.authenticated.spec.js) | Parcial: el mapa carga; no se comprueban los marcadores | Pasa |
 | CAT-08, HU-59 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts), [lib/text-search](../../apps/backend-api/src/lib/text-search.test.ts) | Cubierto | Pasa |
 | HU-07 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts) | Cubierto | Pasa |

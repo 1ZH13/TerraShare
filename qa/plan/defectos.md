@@ -20,7 +20,7 @@ Hallados el 24 de diciembre de 2026 al preparar el entorno de QA y las pruebas d
 | DEF-14 | El administrador no puede bloquear a nadie desde el panel | Alta | Corregido |
 | DEF-15 | Con 6 o más pendientes, la solicitud desaparece al responderla | Baja | Corregido |
 | DEF-16 | El catálogo se vuelve muy lento con miles de terrenos | Media | Corregido |
-| DEF-17 | Falta el filtro por área que pide el PRD | Baja | Abierto |
+| DEF-17 | Falta el filtro por área que pide el PRD | Baja | Corregido |
 
 ## DEF-01. Solicitudes nuevas fuera de la vista
 
@@ -153,5 +153,6 @@ todos los terrenos en cada visita. **Prueba:** `qa:k6` y `lands-filters.test.ts`
 
 1. Abrir los filtros del catálogo.
 
-**Esperado:** filtrar por un rango de área (CAT-05). **Pasa:** no existe ni en la web ni en la
-API; solo se puede ordenar por área. Sigue abierto: es una función nueva, no un arreglo.
+**Esperado:** filtrar por un rango de área (CAT-05). **Pasaba:** no existía ni en la web ni en la
+API; solo se podía ordenar por área. Ahora está en la web, la API, las búsquedas guardadas y el
+servidor MCP. **Prueba:** FIL-01, FIL-02 y `lands-filters.test.ts`.

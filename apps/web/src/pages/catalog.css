@@ -79,6 +79,39 @@
 }
 .cat-search input::placeholder { color: var(--ts-sage-3); }
 
+/* Rango de área: dos campos en una sola caja, con el foco pintado en ella. */
+.cat-area {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--cat-ctl-h);
+  padding: 0 14px;
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius);
+  background: var(--ts-bg);
+  color: var(--ts-text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+.cat-area:focus-within { border-color: var(--ts-green); box-shadow: var(--ts-ring); }
+.cat-area input {
+  flex: 1;
+  width: 58px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ts-text);
+  font: inherit;
+  text-align: center;
+  appearance: textfield;
+}
+.cat-area input::-webkit-inner-spin-button { appearance: none; }
+.cat-area input:focus,
+.cat-area input:focus-visible { outline: none; box-shadow: none; }
+.cat-areaerror { margin: 10px 4px 0; font-size: 14px; color: #a5573a; }
+
 /* El verde-gris iba fijo (#3d4d3d): en tema oscuro quedaba texto casi negro
    sobre fondo casi negro, ilegible. Ahora sigue al tema. */
 .cat-pill {

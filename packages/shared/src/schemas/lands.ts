@@ -144,6 +144,8 @@ export const LandFilterSchema = z.object({
   use: LandUseSchema.optional(),
   priceMin: z.coerce.number().optional(),
   priceMax: z.coerce.number().optional(),
+  areaMin: z.coerce.number().nonnegative().optional(),
+  areaMax: z.coerce.number().nonnegative().optional(),
   province: z.string().optional(),
   district: z.string().optional(),
   availableFrom: z.string().optional(),

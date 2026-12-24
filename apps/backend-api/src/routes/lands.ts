@@ -63,7 +63,26 @@ landRoutes.get("/lands", async (c) => {
     ]);
   }
 
+  // A diferencia de un precio ilegible, que se ignora, aquí se avisa: devolver
+  // todo el catálogo haría creer que el rango se aplicó.
+  const areaMin = c.req.query("areaMin") ? Number(c.req.query("areaMin")) : undefined;
+  const areaMax = c.req.query("areaMax") ? Number(c.req.query("areaMax")) : undefined;
+  for (const [field, value] of Object.entries({ areaMin, areaMax })) {
+    if (value !== undefined && !(Number.isFinite(value) && value >= 0)) {
+      return failure(c, 400, "VALIDATION_ERROR", "Invalid area range", [
+        { field, message: "Must be a number equal to or greater than 0" },
+      ]);
+    }
+  }
+  if (areaMin !== undefined && areaMax !== undefined && areaMin > areaMax) {
+    return failure(c, 400, "VALIDATION_ERROR", "Invalid area range", [
+      { field: "areaMin", message: "Must not be greater than areaMax" },
+    ]);
+  }
+
   const query = buildLandQuery({
+    areaMin,
+    areaMax,
     use: c.req.query("use"),
     province: c.req.query("province"),
     district: c.req.query("district"),

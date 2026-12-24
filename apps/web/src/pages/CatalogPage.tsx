@@ -6,6 +6,7 @@ import {
   Sprout,
   MapPin,
   DollarSign,
+  Ruler,
   Tag,
   ImageIcon,
   SearchX,
@@ -29,6 +30,7 @@ import {
   ANY_USE,
   NO_PRICE_LIMIT,
   type CatalogFilterState,
+  areaError,
   filtersToParams,
   hasAnyFilter,
   describeFilters,
@@ -120,12 +122,21 @@ export default function CatalogPage() {
   // Tipo de operación. El campo `operation` ya existía en el
   // backend; el filtro llevaba desde entonces pintado como «Pronto».
   const [operation, setOperation] = useState(initialFilters.operation);
+  // Texto, no número: al escribir «0.5» se pasa por «0.», que como número se perdería.
+  const [areaMin, setAreaMin] = useState(String(initialFilters.areaMin ?? ""));
+  const [areaMax, setAreaMax] = useState(String(initialFilters.areaMax ?? ""));
 
   // Guardar búsqueda (HU-99).
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState("");
 
-  const currentFilters: CatalogFilterState = { q: query, use, province, operation, maxPrice };
+  const currentFilters: CatalogFilterState = {
+    q: query, use, province, operation, maxPrice,
+    areaMin: areaMin === "" ? undefined : Number(areaMin),
+    areaMax: areaMax === "" ? undefined : Number(areaMax),
+  };
+  const areaProblem = areaError(currentFilters);
+  const canSave = hasAnyFilter(currentFilters) && !areaProblem;
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Paginación real contra el servidor.
@@ -166,13 +177,13 @@ export default function CatalogPage() {
     };
   }, []);
 
-  // El texto se escribe letra a letra: sin esperar, cada tecla dispararía una
-  // petición. El resto de filtros son desplegables y se aplican al momento.
-  const [debouncedQuery, setDebouncedQuery] = useState(initialFilters.q);
+  // El texto y el área se escriben tecla a tecla: sin esperar, cada una dispararía
+  // una petición. El resto de filtros son desplegables y se aplican al momento.
+  const [typed, setTyped] = useState({ q: query, areaMin, areaMax });
   useEffect(() => {
-    const t = window.setTimeout(() => setDebouncedQuery(query), 300);
+    const t = window.setTimeout(() => setTyped({ q: query, areaMin, areaMax }), 300);
     return () => window.clearTimeout(t);
-  }, [query]);
+  }, [query, areaMin, areaMax]);
 
   // Volver a la primera página cuando cambian los criterios: quedarse en la
   // página 4 de un resultado que ahora tiene una sola deja la pantalla vacía.
@@ -185,14 +196,21 @@ export default function CatalogPage() {
   // componente para ahorrar una llamada que el usuario no percibe.
   useEffect(() => {
     setPage(1);
-  }, [debouncedQuery, use, province, operation, maxPrice]);
+  }, [typed, use, province, operation, maxPrice]);
 
   useEffect(() => {
+    const area = {
+      areaMin: typed.areaMin === "" ? undefined : Number(typed.areaMin),
+      areaMax: typed.areaMax === "" ? undefined : Number(typed.areaMax),
+    };
+    if (areaError(area)) return;
+
     let active = true;
     setStatus((prev) => (prev === "ready" ? "ready" : "loading"));
 
     searchLands({
-      q: debouncedQuery.trim() || undefined,
+      ...area,
+      q: typed.q.trim() || undefined,
       type: use !== ANY_USE ? use : undefined,
       province: province !== ANY_PROVINCE ? province : undefined,
       operation: operation !== ANY_OPERATION ? operation : undefined,
@@ -215,7 +233,7 @@ export default function CatalogPage() {
     return () => {
       active = false;
     };
-  }, [debouncedQuery, use, province, operation, maxPrice, page]);
+  }, [typed, use, province, operation, maxPrice, page]);
 
   const useOptions = facets.uses;
   const provinceOptions = facets.provinces;
@@ -272,6 +290,34 @@ export default function CatalogPage() {
           }))}
         />
 
+        <div className="cat-area" role="group" aria-label="Filtrar por área en hectáreas">
+          <Ruler size={15} aria-hidden="true" />
+          <input
+            type="number"
+            min={0}
+            step="any"
+            value={areaMin}
+            onChange={(e) => setAreaMin(e.target.value)}
+            placeholder="Mín."
+            aria-label="Área mínima en hectáreas"
+            aria-invalid={Boolean(areaProblem)}
+            data-testid="catalog-area-min-input"
+          />
+          <span aria-hidden="true">–</span>
+          <input
+            type="number"
+            min={0}
+            step="any"
+            value={areaMax}
+            onChange={(e) => setAreaMax(e.target.value)}
+            placeholder="Máx."
+            aria-label="Área máxima en hectáreas"
+            aria-invalid={Boolean(areaProblem)}
+            data-testid="catalog-area-max-input"
+          />
+          <span aria-hidden="true">ha</span>
+        </div>
+
         <Dropdown
           label="Filtrar por tipo de operación"
           icon={<Tag size={15} />}
@@ -293,9 +339,9 @@ export default function CatalogPage() {
             type="button"
             className="cat-pill cat-pill--action"
             onClick={() => { setSaveFeedback(""); setSaveOpen(true); }}
-            disabled={!hasAnyFilter(currentFilters)}
+            disabled={!canSave}
             title={
-              hasAnyFilter(currentFilters)
+              canSave
                 ? "Guardar esta búsqueda y recibir avisos"
                 : "Elige algún filtro para poder guardar la búsqueda"
             }
@@ -314,6 +360,10 @@ export default function CatalogPage() {
           </Link>
         </div>
       </div>
+
+      {areaProblem && (
+        <p className="cat-areaerror" role="alert" data-testid="catalog-area-error">{areaProblem}</p>
+      )}
 
       {saveFeedback && (
         <p className="cat-savefeedback" role="status">{saveFeedback}</p>
@@ -358,6 +408,8 @@ export default function CatalogPage() {
                   setProvince(ANY_PROVINCE);
                   setOperation(ANY_OPERATION);
                   setMaxPrice(NO_PRICE_LIMIT);
+                  setAreaMin("");
+                  setAreaMax("");
                 },
               }}
             />

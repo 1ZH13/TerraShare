@@ -484,6 +484,7 @@ LandSchema.index({ ownerId: 1 });
 LandSchema.index({ status: 1, createdAt: -1, _id: 1 });
 // Las provincias del filtro se leen del índice, sin recorrer los terrenos.
 LandSchema.index({ status: 1, "location.province": 1 });
+LandSchema.index({ status: 1, area: 1 });
 RentalRequestSchema.index({ landId: 1 });
 RentalRequestSchema.index({ tenantId: 1 });
 RentalRequestSchema.index({ status: 1 });

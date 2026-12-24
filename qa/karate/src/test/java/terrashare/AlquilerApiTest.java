@@ -12,7 +12,7 @@ class AlquilerApiTest {
 
     @Test
     void apiDeAlquiler() {
-        SuiteResult result = Runner.path("classpath:alquiler", "classpath:permisos")
+        SuiteResult result = Runner.path("classpath:alquiler", "classpath:catalogo", "classpath:permisos")
                 .outputJunitXml(true)
                 .parallel(4);
         // Sin esto, una ruta mal escrita daría por buena una ejecución vacía.

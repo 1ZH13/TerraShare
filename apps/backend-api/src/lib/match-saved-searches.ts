@@ -44,6 +44,9 @@ export function matchesFilters(land: ILand, filters: Record<string, unknown>): b
     if (!haystack.includes(normalize(filters.q))) return false;
   }
 
+  if (typeof filters.areaMin === "number" && land.area < filters.areaMin) return false;
+  if (typeof filters.areaMax === "number" && land.area > filters.areaMax) return false;
+
   // El precio solo se compara contra terrenos que efectivamente se alquilan: uno
   // de solo venta lleva `pricePerMonth: 0` y colaría en cualquier tramo «hasta
   // $X» (mismo fallo que se corrigió en la interfaz).

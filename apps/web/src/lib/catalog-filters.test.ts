@@ -6,6 +6,7 @@ import {
   ANY_USE,
   EMPTY_FILTERS,
   NO_PRICE_LIMIT,
+  areaError,
   describeFilters,
   filtersToParams,
   hasAnyFilter,
@@ -57,7 +58,7 @@ describe("paramsToFilters", () => {
   });
 
   it("ida y vuelta conserva los criterios", () => {
-    const original = { q: "café", use: "agricultura", province: "Chiriquí", operation: "alquiler", maxPrice: 2000 };
+    const original = { q: "café", use: "agricultura", province: "Chiriquí", operation: "alquiler", maxPrice: 2000, areaMin: 0.5, areaMax: 20 };
     expect(paramsToFilters(filtersToParams(original))).toEqual(original);
   });
 });
@@ -82,12 +83,29 @@ describe("describeFilters", () => {
     ).toBe("En alquiler · Ganadería · Coclé · hasta $1,500/mes");
   });
 
+  it("describe el rango de área", () => {
+    expect(describeFilters({ areaMin: 5, areaMax: "20" })).toBe("5–20 ha");
+    expect(describeFilters({ areaMin: 5 })).toBe("desde 5 ha");
+    expect(describeFilters({ areaMax: 20 })).toBe("hasta 20 ha");
+  });
+
   it("entrecomilla el texto libre", () => {
     expect(describeFilters({ q: "boquete" })).toBe("«boquete»");
   });
 
   it("sin criterios lo dice explícitamente", () => {
     expect(describeFilters({})).toBe("Cualquier terreno");
+  });
+});
+
+describe("areaError", () => {
+  it("acepta rangos abiertos, iguales o vacíos", () => {
+    for (const area of [{}, { areaMin: 5 }, { areaMax: 0 }, { areaMin: 5, areaMax: 5 }]) expect(areaError(area)).toBe("");
+  });
+
+  it("explica por qué un rango no vale", () => {
+    expect(areaError({ areaMin: 60, areaMax: 20 })).toContain("no puede superar");
+    expect(areaError({ areaMax: -1 })).toContain("negativa");
   });
 });
 
