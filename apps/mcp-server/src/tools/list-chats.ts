@@ -4,7 +4,7 @@ import { findPage, paginationInput, type PagedResult, type PageRequest } from ".
 import { ToolError, type ToolDefinition } from "./define-tool";
 
 /**
- * Tool HU-83: Listar chats. Devuelve los chats donde el usuario
+ * Tool HU-81: Listar chats. Devuelve los chats donde el usuario
  * es participante. Los administradores ven todos los chats.
  */
 

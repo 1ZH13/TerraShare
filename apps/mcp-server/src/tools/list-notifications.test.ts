@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { listNotifications } from "./list-notifications";
 
-describe("list_notifications tool (HU-90)", () => {
+describe("list_notifications tool (HU-85)", () => {
   it("devuelve notificaciones del usuario autenticado", async () => {
     const result = await listNotifications({
       actingUserId: "user_seed",

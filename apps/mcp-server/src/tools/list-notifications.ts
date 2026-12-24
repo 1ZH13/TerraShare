@@ -5,7 +5,7 @@ import { findPage, paginationInput, type PagedResult, type PageRequest } from ".
 import { ToolError, type ToolDefinition } from "./define-tool";
 
 /**
- * Tool HU-90: Listar notificaciones. Devuelve las notificaciones
+ * Tool HU-85: Listar notificaciones. Devuelve las notificaciones
  * del usuario autenticado, con opción de filtrar solo no leídas.
  * Es la misma colección que lee `GET /notifications`.
  */

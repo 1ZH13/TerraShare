@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { captureLead } from "./capture-lead";
 
-describe("capture_lead tool (HU-88)", () => {
+describe("capture_lead tool (HU-86)", () => {
   it("captura un nuevo lead correctamente", async () => {
     const result = await captureLead({
       email: "nuevo@example.com",

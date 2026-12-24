@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { listChats } from "./list-chats";
 
-describe("list_chats tool (HU-83)", () => {
+describe("list_chats tool (HU-81)", () => {
   it("devuelve chats donde el usuario es participante", async () => {
     const result = await listChats({
       actingUserId: "user_seed",

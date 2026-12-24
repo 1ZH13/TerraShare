@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { getChatMessages } from "./get-chat-messages";
 
-describe("get_chat_messages tool (HU-84)", () => {
+describe("get_chat_messages tool (HU-82)", () => {
   it("devuelve mensajes de un chat existente", async () => {
     const result = await getChatMessages({
       chatId: "chat_seed_01",

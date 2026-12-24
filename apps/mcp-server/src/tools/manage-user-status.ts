@@ -10,7 +10,7 @@ import { ToolError, type ToolDefinition } from "./define-tool";
  * Tool HU-91: Gestionar el estado de un usuario (admin). Espeja
  * `PATCH /admin/users/:userId/status`: un administrador activa o bloquea una
  * cuenta. Reglas: solo admin, **no puede modificar su propia cuenta**, y al ser
- * una acción sensible exige **confirmación explícita** (`confirm: true`).
+ * una acción sensible exige vista previa y `confirmationToken`.
  */
 
 // La confirmación (capa B, vista previa) la gestiona el andamiaje `registerTool`

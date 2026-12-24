@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { listLeads } from "./list-leads";
 
-describe("list_leads tool (HU-89)", () => {
+describe("list_leads tool (HU-87)", () => {
   it("devuelve los leads sembrados, ordenados por createdAt descendente", async () => {
     const res = await listLeads({});
     expect(res.items.length).toBe(3);
