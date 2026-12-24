@@ -8,7 +8,8 @@ Requisito → caso → prueba. Los requisitos son los de [PRD](../../docs/PRD.md
 - **Pendiente:** no hay prueba automática.
 
 Rutas: `api` es `apps/backend-api/src/routes`, `mw` es `apps/backend-api/src/middleware`,
-`e2e` es `apps/web/tests/e2e` y `qa` es `apps/web/tests/qa`.
+`e2e` es `apps/web/tests/e2e` y `qa` es `apps/web/tests/qa`. «Postman 05» es ese grupo de la
+[colección](../postman/terrashare.postman_collection.json).
 
 | Requisito | Caso | Prueba | Estado |
 |---|---|---|---|
@@ -17,10 +18,10 @@ Rutas: `api` es `apps/backend-api/src/routes`, `mw` es `apps/backend-api/src/mid
 | HU-18, RN-02, SOL-04 | ALQ-03 | `api/hardening.test.ts` | Cubierto |
 | HU-18, RN-02, SOL-04 | ALQ-04 | `api/hardening.test.ts` | Cubierto |
 | HU-14 | ALQ-05 | `api/rental-requests-rules.test.ts` | Cubierto |
-| SOL-06 | ALQ-06 | `qa/cuenta.spec.js` | Cubierto |
+| SOL-06 | ALQ-06 | `qa/cuenta.spec.js`, Postman 05 | Cubierto |
 | SOL-02 | ALQ-07 | `api/rental-requests-rules.test.ts` | Cubierto |
-| HU-14 | ALQ-08 | `api/rental-requests-rules.test.ts` | Cubierto |
-| HU-20, HU-21, RN-06 | ALQ-09 | `api/contracts.test.ts` | Parcial: falta el recorrido en la web |
+| HU-14 | ALQ-08 | `api/rental-requests-rules.test.ts`, Postman 05 | Cubierto |
+| HU-20, HU-21, RN-06 | ALQ-09 | `api/contracts.test.ts`, Postman 07 | Parcial: falta el recorrido en la web |
 | SOL-06, HU-42 | ALQ-10 | `api/rental-requests-cancel.test.ts` | Cubierto con Stripe simulado |
 | HU-03, CAT-07 | PER-01 | `qa/roles.api.spec.js` | Cubierto |
 | HU-03, HU-35 | PER-02 | `qa/roles.api.spec.js` | Cubierto |
@@ -28,9 +29,9 @@ Rutas: `api` es `apps/backend-api/src/routes`, `mw` es `apps/backend-api/src/mid
 | HU-16, HU-35 | PER-04 | `qa/roles.api.spec.js`, `api/authorization.test.ts` | Cubierto |
 | HU-17, RN-03 | PER-05 | `api/authorization.test.ts` | Cubierto |
 | HU-10, HU-12 | PER-06 | `api/authorization.test.ts` | Cubierto |
-| HU-29, ADMIN-02 | PER-07 | `api/hardening.test.ts` | Parcial: falta el panel en la web |
+| HU-29, ADMIN-02 | PER-07 | `api/hardening.test.ts`, Postman 13 | Parcial: falta el panel en la web |
 | HU-23, PAY-01, PAY-05 | PAG-01 | `api/payments.test.ts` | Parcial: el pago con tarjeta solo se ha probado a mano |
-| HU-24, HU-42 | PAG-02 | `api/payments.test.ts` | Cubierto |
+| HU-24, HU-42 | PAG-02 | `api/payments.test.ts`, Postman 06 | Cubierto |
 | HU-42 | PAG-03 | `api/payments-open-intent.test.ts` | Cubierto |
 | HU-43 | PAG-04 | `api/payments.test.ts` | Cubierto |
 | HU-33 | PAG-05 | `api/payments.test.ts` | Cubierto |
@@ -39,8 +40,8 @@ Rutas: `api` es `apps/backend-api/src/routes`, `mw` es `apps/backend-api/src/mid
 | HU-57 | PRI-02 | `api/privacy-flow.test.ts` | Cubierto |
 | HU-57 | PRI-03 | `api/privacy-flow.test.ts` | Cubierto |
 | HU-08 | PRI-04 | `api/lands-visibility.test.ts` | Cubierto |
-| HU-57 | PRI-05 | `api/account-deletion.test.ts`, `qa/cuenta.spec.js`, `e2e/account-deletion.authenticated.spec.js` | Cubierto con Clerk simulado |
-| HU-100 | VIS-01 | `api/visits.test.ts` | Cubierto |
+| HU-57 | PRI-05 | `api/account-deletion.test.ts`, `qa/cuenta.spec.js`, `e2e/account-deletion.authenticated.spec.js`, Postman 15 | Cubierto con Clerk simulado |
+| HU-100 | VIS-01 | `api/visits.test.ts`, Postman 11 | Cubierto |
 | HU-02 | PRF-01 | `qa/alquiler.spec.js` | Cubierto |
 | HU-02, HU-60, DASH-05 | PRF-02 | `api/user-preferences.test.ts`, `e2e/preferences.authenticated.spec.js` | Cubierto |
 | HU-40 | LIM-01 | `mw/rate-limit-config.test.ts` | Cubierto |

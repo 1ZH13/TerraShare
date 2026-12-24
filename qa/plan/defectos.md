@@ -1,6 +1,6 @@
 # Defectos
 
-Hallados el 24 de diciembre de 2026 al preparar el entorno de QA.
+Hallados el 24 de diciembre de 2026 al preparar el entorno de QA y la colección de Postman.
 
 | Id | Defecto | Severidad | Estado |
 |---|---|---|---|
@@ -111,4 +111,4 @@ También ocurría en la disponibilidad del terreno. **Prueba:** `calendar-day.te
 1. Pedir `GET /analytics/owner/:id` de otro dueño.
 
 **Esperado:** el formato común de error, con `requestId`. **Pasaba:** faltaba ese campo.
-**Prueba:** `analytics.test.ts`.
+**Prueba:** `analytics.test.ts` y la comprobación común de la colección de Postman.

@@ -152,6 +152,57 @@ jobs:
           path: apps/web/playwright-report/trace.zip
           if-no-files-found: ignore
 
+  qa:
+    name: QA con API real
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [backend-typecheck, backend-tests, web-build]
+    env:
+      VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+    steps:
+      # La clave pública lleva dentro la dirección de Clerk, que la API necesita
+      # para comprobar las sesiones.
+      - name: Preparar la dirección de Clerk
+        run: |
+          if [ -z "$VITE_CLERK_PUBLISHABLE_KEY" ]; then
+            echo "::error::Falta el secreto VITE_CLERK_PUBLISHABLE_KEY en Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          host=$(node -p 'Buffer.from(process.env.VITE_CLERK_PUBLISHABLE_KEY.split("_")[2], "base64").toString().replace(/\$$/, "")')
+          echo "CLERK_ISSUER=https://$host" >> "$GITHUB_ENV"
+          echo "CLERK_JWKS_URL=https://$host/.well-known/jwks.json" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - name: Instalar dependencias de las pruebas
+        run: |
+          (cd packages/shared && bun install --frozen-lockfile)
+          (cd apps/web && bun install --frozen-lockfile)
+          (cd qa && bun install --frozen-lockfile)
+      - run: bunx playwright install chromium
+        working-directory: apps/web
+        timeout-minutes: 5
+      - name: Levantar el entorno de QA
+        run: bun run qa:up
+      - name: Colección de Postman
+        run: bun run qa:postman
+      - name: Recorridos en el navegador
+        if: success() || failure()
+        run: bun run test:e2e:qa
+      - name: Registros de la API si algo falla
+        if: failure()
+        run: docker compose -p terrashare-qa -f docker-compose.qa.yml logs --tail 200 qa-api
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: informes-qa
+          path: |
+            qa/informes
+            apps/web/playwright-report/qa
+          if-no-files-found: ignore
+
   docker-build:
     name: Docker Build
     runs-on: ubuntu-latest

@@ -12,6 +12,7 @@ Requisitos: Docker en marcha, Node y las claves de Clerk en `.env` (ver `.env.ex
 | `bun run qa:reset` | Vuelve a los datos iniciales sin reconstruir |
 | `bun run qa:down` | Borra contenedores, datos e imágenes de `terrashare-qa`, y nada más |
 | `bun run test:e2e:qa` | Pruebas de Playwright contra este entorno |
+| `bun run qa:postman` | Colección de Postman con Newman |
 
 | Servicio | Dirección |
 |---|---|
@@ -67,6 +68,15 @@ QA_RATE_LIMIT_IP_PER_MINUTE=100 bun run qa:reset
 El entorno no lleva claves de Stripe. Se puede simular el resultado de un pago con
 `POST /webhooks/stripe` sin firma, que solo se acepta fuera de producción. El pago con
 tarjeta se prueba aparte, con una cuenta de Stripe en modo de prueba.
+
+## Postman
+
+La primera vez, instala Newman en el proyecto con `cd qa && bun install`. Después,
+`bun run qa:postman` ejecuta la colección y deja el informe en `qa/informes/postman.html`.
+
+Para usarla en la aplicación de Postman, importa los dos archivos de `qa/postman` y elige
+el entorno «TerraShare QA (local)». Ejecútala entera y en orden: cada grupo usa lo que
+crearon los anteriores. Crea sus propios datos, así que se puede repetir sin reiniciar.
 
 ## Identificadores para pruebas
 
