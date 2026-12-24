@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { Chat, User } from "@backend/db/schemas";
+import { visiblePhone } from "@backend/lib/contact-visibility";
 import { ToolError, type ToolDefinition } from "./define-tool";
 import { canReadChat } from "../permissions";
 
@@ -38,7 +39,7 @@ export async function getExternalContact(
     throw new ToolError("Usuario propietario no encontrado");
   }
 
-  const phone = owner.profile?.phone ?? null;
+  const phone = visiblePhone(owner.profile, ownerParticipant.userId === actingUser.id);
   const displayName = owner.profile?.fullName ?? "Propietario";
 
   return {

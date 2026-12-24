@@ -50,7 +50,7 @@ export async function ensureUserInMongo(user: AuthContextUser): Promise<void> {
     // reinicio y sin esto el usuario bloqueado recuperaba el acceso.
     if (persisted?.status === "blocked") user.status = "blocked";
     const p = persisted?.profile as
-      | { phone?: string; province?: string; marketPreference?: "busco" | "ofrezco" }
+      | Partial<AuthContextUser["profile"]>
       | undefined;
     if (p) {
       const profile = { ...user.profile };
@@ -58,6 +58,12 @@ export async function ensureUserInMongo(user: AuthContextUser): Promise<void> {
       if (profile.province === undefined && p.province !== undefined) profile.province = p.province;
       if (profile.marketPreference === undefined && p.marketPreference !== undefined) {
         profile.marketPreference = p.marketPreference;
+      }
+      if (profile.emailNotifications === undefined && p.emailNotifications !== undefined) {
+        profile.emailNotifications = p.emailNotifications;
+      }
+      if (profile.showPhone === undefined && p.showPhone !== undefined) {
+        profile.showPhone = p.showPhone;
       }
       user.profile = profile;
     }

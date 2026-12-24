@@ -105,3 +105,35 @@ describe("notifications persistidas en Mongo", () => {
     expect(response.status).toBe(404);
   });
 });
+
+describe("marcar todas como leídas", () => {
+  const owner = "notif_all_01";
+  const other = "notif_all_02";
+
+  it("guarda la lectura de las propias y no toca las ajenas", async () => {
+    await Notification.create([
+      { id: "ntf_all_1", userId: owner, type: "system", title: "Uno", read: false },
+      { id: "ntf_all_2", userId: owner, type: "system", title: "Dos", read: true, readAt: "2026-01-01T00:00:00.000Z" },
+      { id: "ntf_all_3", userId: other, type: "system", title: "Ajena", read: false },
+    ]);
+
+    const { response, payload } = await requestJson("/api/v1/notifications/read-all", {
+      method: "PATCH",
+      headers: { "x-dev-user-id": owner },
+    });
+    expect(response.status).toBe(200);
+    expect(payload.data.updated).toBe(1);
+
+    const list = await requestJson("/api/v1/notifications", { headers: { "x-dev-user-id": owner } });
+    expect(list.payload.data.every((n: { read: boolean }) => n.read)).toBe(true);
+    const kept = await Notification.findOne({ id: "ntf_all_2" }).lean();
+    expect(kept?.readAt).toBe("2026-01-01T00:00:00.000Z");
+    const foreign = await Notification.findOne({ id: "ntf_all_3" }).lean();
+    expect(foreign?.read).toBe(false);
+  });
+
+  it("exige sesión", async () => {
+    const { response } = await requestJson("/api/v1/notifications/read-all", { method: "PATCH" });
+    expect(response.status).toBe(401);
+  });
+});

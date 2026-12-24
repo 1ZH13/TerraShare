@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useAuth, useUser } from "@clerk/clerk-react";
 import { Check, MessageCircle, CreditCard, Bell, MapPin } from "lucide-react";
 import EmptyState from "../components/EmptyState";
+import { markAllNotificationsRead } from "../services/api";
 import "./notifications.css";
 
 interface NotificationItem {
@@ -74,8 +75,20 @@ export default function NotificationsPage() {
     fetchData();
   }, [user]);
 
-  // TODO: sin endpoint para marcar como leídas; por ahora es optimista/local.
-  const markAllRead = () => setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  const [marking, setMarking] = useState(false);
+  const [markError, setMarkError] = useState(false);
+  const markAllRead = async () => {
+    setMarking(true);
+    setMarkError(false);
+    try {
+      await markAllNotificationsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } catch {
+      setMarkError(true);
+    } finally {
+      setMarking(false);
+    }
+  };
 
   const hasUnread = notifications.some((n) => !n.read);
 
@@ -84,11 +97,17 @@ export default function NotificationsPage() {
       <div className="ntf-head">
         <h1 className="ntf-title">Notificaciones</h1>
         {hasUnread && (
-          <button type="button" className="ntf-markall" onClick={markAllRead}>
+          <button type="button" className="ntf-markall" onClick={markAllRead} disabled={marking}>
             Marcar todas como leídas
           </button>
         )}
       </div>
+
+      {markError && (
+        <div className="ntf-empty ntf-empty--error" role="alert">
+          No se pudieron marcar como leídas. Inténtalo de nuevo.
+        </div>
+      )}
 
       {loading ? (
         <div className="ntf-empty">Cargando notificaciones…</div>

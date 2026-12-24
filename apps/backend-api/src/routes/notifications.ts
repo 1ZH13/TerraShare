@@ -50,6 +50,15 @@ notificationRoutes.get("/notifications/:notificationId", requireAuth, async (c) 
   return success(c, clean(doc));
 });
 
+notificationRoutes.patch("/notifications/read-all", requireAuth, async (c) => {
+  const authUser = c.get("authUser");
+  const result = await Notification.updateMany(
+    { userId: authUser.id, read: { $ne: true } },
+    { $set: { read: true, readAt: new Date().toISOString() } },
+  );
+  return success(c, { updated: result.modifiedCount });
+});
+
 notificationRoutes.patch("/notifications/:notificationId/read", requireAuth, async (c) => {
   const authUser = c.get("authUser");
   const notificationId = c.req.param("notificationId");

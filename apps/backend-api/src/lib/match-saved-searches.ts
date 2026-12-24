@@ -91,7 +91,7 @@ export async function matchSavedSearches(newLand: ILand): Promise<void> {
 
       // El identificador de usuario es el `clerkUserId` (no existe campo `id`).
       const user = await User.findOne({ clerkUserId: search.userId }).lean();
-      if (user?.email) {
+      if (user?.email && user.profile?.emailNotifications !== false) {
         await sendEmail({
           to: user.email,
           subject: `Nuevo terreno: ${newLand.title}`,

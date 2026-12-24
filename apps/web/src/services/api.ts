@@ -475,6 +475,10 @@ export interface UserProfile {
   phone?: string;
   province?: string;
   marketPreference?: "busco" | "ofrezco";
+  /** Sin valor, los avisos por correo están activados. */
+  emailNotifications?: boolean;
+  /** Sin valor, el teléfono no se comparte. */
+  showPhone?: boolean;
 }
 
 interface MeResponse {
@@ -490,10 +494,15 @@ export const getMe = async (): Promise<MeResponse | null> => {
   return res?.data ?? null;
 };
 
-/** PATCH /api/v1/auth/profile — update fullName / phone */
+/** PATCH /api/v1/auth/profile — datos y preferencias del perfil */
 export const updateMyProfile = async (payload: UserProfile): Promise<MeResponse | null> => {
   const res = await request<MeResponse>("PATCH", "/api/v1/auth/profile", payload);
   return res?.data ?? null;
+};
+
+/** PATCH /api/v1/notifications/read-all */
+export const markAllNotificationsRead = async (): Promise<void> => {
+  await request<{ updated: number }>("PATCH", "/api/v1/notifications/read-all");
 };
 
 export type ReportTargetType = "land" | "user" | "chat";
