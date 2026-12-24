@@ -1,0 +1,59 @@
+# Casos de prueba
+
+Personas y datos: ver [README](../README.md#actuar-como-cada-persona).
+La prueba de cada caso y su estado están en la [matriz](matriz.md).
+
+## Alquiler
+
+| Caso | Prioridad | Pasos | Resultado esperado |
+|---|---|---|---|
+| ALQ-01 | Alta | El dueño publica; el interesado solicita; el dueño aprueba | El interesado ve «Aprobada» y la base lo conserva |
+| ALQ-02 | Alta | Con más de 6 solicitudes, llega una nueva | Aparece la primera y el dueño puede responderla |
+| ALQ-03 | Alta | Solicitar fechas que pisan una solicitud aprobada | Error 409 y no se crea |
+| ALQ-04 | Alta | Aprobar dos solicitudes que se pisan | La segunda da 409 |
+| ALQ-05 | Alta | Solicitar el terreno propio | Error 422 |
+| ALQ-06 | Media | El interesado cancela antes de la respuesta | Pasa a «Cancelada»; un tercero no puede hacerlo |
+| ALQ-07 | Alta | Crear, aprobar, rechazar o cancelar una solicitud | La otra parte recibe un aviso |
+| ALQ-08 | Media | Solicitar con una fecha de inicio pasada | Se rechaza |
+| ALQ-09 | Alta | Firmar y completar el contrato | Pasa de borrador a activo y a completado |
+
+## Permisos
+
+| Caso | Prioridad | Pasos | Resultado esperado |
+|---|---|---|---|
+| PER-01 | Alta | Visitante abre catálogo, solicitudes y administración | 200, 401 y 401 |
+| PER-02 | Alta | Cada rol abre el panel de administración | Solo entra el administrador |
+| PER-03 | Alta | El usuario bloqueado usa rutas privadas | Siempre 403 |
+| PER-04 | Alta | Un tercero abre un contrato y una solicitud ajenos | 403 o 404 |
+| PER-05 | Alta | El interesado intenta aprobar su solicitud | 403 |
+| PER-06 | Alta | Editar o borrar un terreno ajeno | 403 |
+| PER-07 | Media | El administrador bloquea a un usuario desde el panel | El usuario pierde el acceso |
+
+## Pagos
+
+| Caso | Prioridad | Pasos | Resultado esperado |
+|---|---|---|---|
+| PAG-01 | Alta | Pagar con tarjeta una solicitud aprobada | Pago y solicitud quedan «Pagada» y se crea el contrato |
+| PAG-02 | Alta | Recibir dos veces el mismo aviso de Stripe | Se aplica una sola vez |
+| PAG-03 | Alta | Pagar en dos pestañas a la vez | Un solo cobro |
+| PAG-04 | Alta | Reembolso total y parcial | El total cancela el contrato; el parcial no |
+| PAG-05 | Alta | Aviso de Stripe sin firma en producción | Se rechaza y queda registrado |
+| PAG-06 | Media | Descargar el recibo | Lo obtiene quien pagó |
+
+## Privacidad
+
+| Caso | Prioridad | Pasos | Resultado esperado |
+|---|---|---|---|
+| PRI-01 | Alta | Pedir el contacto de un dueño que no muestra su teléfono | La API no lo devuelve |
+| PRI-02 | Alta | Eliminar la cuenta | No quedan datos personales y sus terrenos se retiran |
+| PRI-03 | Media | Exportar los datos propios | Contiene correo y perfil |
+| PRI-04 | Alta | Abrir un terreno en borrador ajeno | 404 |
+| PRI-05 | Alta | Eliminar la cuenta desde la web y volver a entrar | La cuenta ya no da acceso |
+
+## Perfil y límites
+
+| Caso | Prioridad | Pasos | Resultado esperado |
+|---|---|---|---|
+| PRF-01 | Media | Elegir «Ofrezco» y entrar desde otro navegador | Se mantiene «Ofrezco» |
+| PRF-02 | Media | Cambiar avisos y teléfono y recargar | Los cambios siguen |
+| LIM-01 | Media | Superar 100 peticiones por minuto | 429 con el tiempo de espera |

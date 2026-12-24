@@ -32,6 +32,17 @@ beforeEach(async () => {
   } as never);
 });
 
+it("nadie puede solicitar su propio terreno", async () => {
+  const { response } = await as(OWNER, "POST", "/api/v1/rental-requests", {
+    landId: "notify_land",
+    operation: "alquiler",
+    period: { startDate: "2030-01-01", endDate: "2030-06-30" },
+    intendedUse: "ganaderia",
+  });
+  expect(response.status).toBe(422);
+  expect(await RentalRequest.countDocuments({ tenantId: OWNER })).toBe(0);
+});
+
 describe("avisos de solicitudes (SOL-02)", () => {
   it("avisa al dueño cuando recibe una solicitud", async () => {
     await create();

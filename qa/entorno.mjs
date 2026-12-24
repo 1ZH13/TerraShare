@@ -31,7 +31,8 @@ const actions = {
   },
   reset: seed,
   down() {
-    compose("--profile", "seed", "down", "--volumes", "--rmi", "local");
+    compose("--profile", "seed", "down", "--volumes");
+    spawnSync("docker", ["image", "rm", "terrashare-qa-api", "terrashare-qa-web"], { stdio: "ignore" });
   },
 };
 
