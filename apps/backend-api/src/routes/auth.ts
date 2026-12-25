@@ -2,10 +2,11 @@ import { Hono } from "hono";
 import { UpdateProfileSchema } from "@terrashare/shared";
 
 import { success } from "../lib/api-response";
+import { publicOwnerProfile } from "../lib/public-lands";
 import { validateBody } from "../lib/validate";
 import { requireAdmin, requireAuth } from "../middleware/require-auth";
 import { getStore } from "../store/in-memory-db";
-import { User, Land, Review } from "../db/schemas";
+import { User } from "../db/schemas";
 import type { AppEnv } from "../types";
 
 export const authRoutes = new Hono<AppEnv>();
@@ -15,42 +16,10 @@ authRoutes.get("/auth/me", requireAuth, (c) => {
   return success(c, authUser);
 });
 
-/**
- * Perfil PÚBLICO de un propietario. Alimenta la tarjeta de confianza del
- * detalle de terreno con datos reales: nombre, verificación e indicadores
- * honestos (miembro desde, nº de publicaciones activas). No expone datos
- * sensibles (email, teléfono). Público: el detalle de terreno lo es.
- */
-authRoutes.get("/users/:userId/public", async (c) => {
-  const userId = c.req.param("userId");
-
-  const user = await User.findOne({ clerkUserId: userId }).lean();
-  const store = getStore();
-  const memUser = store.users.get(userId);
-
-  const displayName = user?.profile?.fullName ?? memUser?.profile?.fullName ?? "Propietario";
-  const verified = user?.verified ?? false;
-  const memberSince = user?.createdAt ? new Date(user.createdAt).toISOString() : null;
-
-  // Nº de terrenos publicados (activos): señal de confianza real y barata.
-  const activeLandsCount = await Land.countDocuments({ ownerId: userId, status: "active" });
-
-  const reviews = await Review.find({ receiverId: userId }).select("rating").lean();
-  const totalReviews = reviews.length;
-  const averageRating = totalReviews > 0
-    ? Number((reviews.reduce((acc, r) => acc + r.rating, 0) / totalReviews).toFixed(1))
-    : 0;
-
-  return success(c, {
-    id: userId,
-    displayName,
-    verified,
-    memberSince,
-    activeLandsCount,
-    averageRating,
-    totalReviews,
-  });
-});
+/** Perfil de otra persona, sin correo ni teléfono. Un visitante usa `/lands/:landId/owner`. */
+authRoutes.get("/users/:userId/public", requireAuth, async (c) =>
+  success(c, await publicOwnerProfile(c.req.param("userId"))),
+);
 
 authRoutes.patch("/auth/profile", requireAuth, async (c) => {
   const authUser = c.get("authUser");

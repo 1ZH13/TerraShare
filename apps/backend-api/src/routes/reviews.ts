@@ -56,7 +56,7 @@ reviewRoutes.post("/reviews", requireAuth, async (c) => {
   return success(c, review, 201);
 });
 
-reviewRoutes.get("/users/:userId/reviews", async (c) => {
+reviewRoutes.get("/users/:userId/reviews", requireAuth, async (c) => {
   const userId = c.req.param("userId");
   const contractId = c.req.query("contractId");
   const query: Record<string, unknown> = { receiverId: userId };
@@ -65,7 +65,7 @@ reviewRoutes.get("/users/:userId/reviews", async (c) => {
   return success(c, reviews);
 });
 
-reviewRoutes.get("/users/:userId/rating", async (c) => {
+reviewRoutes.get("/users/:userId/rating", requireAuth, async (c) => {
   const userId = c.req.param("userId");
   const reviews = await Review.find({ receiverId: userId })
     .select("rating")

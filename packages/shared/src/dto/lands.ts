@@ -37,7 +37,8 @@ export interface LandPriceRuleDto {
 
 export interface LandDto {
   id: string;
-  ownerId: string;
+  /** No llega a los visitantes: es el id de Clerk del dueño. */
+  ownerId?: string;
   title: string;
   description?: string;
   area: number;

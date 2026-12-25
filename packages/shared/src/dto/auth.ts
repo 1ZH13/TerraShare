@@ -21,8 +21,9 @@ export type AuthMeResponseDto = UserSummaryDto;
  * tarjeta de confianza del detalle de terreno.
  */
 export interface PublicOwnerProfileDto {
-  id: string;
-  displayName: string;
+  /** Sin sesión no llegan ni el id ni el nombre. */
+  id?: string;
+  displayName?: string;
   verified: boolean;
   /** ISO date; null si no se conoce. */
   memberSince: string | null;
