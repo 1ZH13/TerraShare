@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { canonicalTerritory, type PanamaTerritory } from "../data/panama";
+import { PANAMA_BOUNDS } from "../data/panama-centers";
 import type { LandOperation, LandSortField, LandStatus, LandUse } from "../dto/lands";
 
 export const LandUseSchema = z.enum([
@@ -43,13 +44,21 @@ const ProvinceSchema = z
     message: "Provincia no reconocida",
   });
 
+/** Un punto fuera del país suele ser latitud y longitud cambiadas de sitio. */
+const OUTSIDE_PANAMA = "El punto está fuera de Panamá";
+const LatSchema = z.number().min(PANAMA_BOUNDS.minLat, OUTSIDE_PANAMA).max(PANAMA_BOUNDS.maxLat, OUTSIDE_PANAMA);
+const LngSchema = z.number().min(PANAMA_BOUNDS.minLng, OUTSIDE_PANAMA).max(PANAMA_BOUNDS.maxLng, OUTSIDE_PANAMA);
+
 export const LandLocationSchema = z.object({
   province: ProvinceSchema,
   district: z.string().min(1, "Distrito requerido"),
   corregimiento: z.string().optional(),
   addressLine: z.string().optional(),
-  lat: z.number().optional(),
-  lng: z.number().optional(),
+  lat: LatSchema.optional(),
+  lng: LngSchema.optional(),
+}).refine((location) => (location.lat === undefined) === (location.lng === undefined), {
+  message: "Indica la latitud y la longitud juntas",
+  path: ["lat"],
 });
 
 export const LandAvailabilitySchema = z.object({
@@ -117,8 +126,8 @@ export const UpdateLandSchema = z.object({
     district: z.string().min(1).optional(),
     corregimiento: z.string().optional(),
     addressLine: z.string().optional(),
-    lat: z.number().optional(),
-    lng: z.number().optional(),
+    lat: LatSchema.optional(),
+    lng: LngSchema.optional(),
   }).optional(),
   availability: LandAvailabilitySchema.optional(),
   priceRule: LandPriceRuleSchema.optional(),

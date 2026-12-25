@@ -1,16 +1,22 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   LAND_TITLE_MIN_LENGTH,
   PANAMA_COMARCAS,
+  PANAMA_BOUNDS,
   PANAMA_PROVINCES,
+  districtCenter,
   districtsOf,
   type CreateLandDto,
+  type LatLng,
   type LandUse,
 } from "@terrashare/shared";
 import { X, Sprout, ArrowLeft, ArrowRight, Check, MapPin, Info, CloudUpload, Star, Trash2 } from "lucide-react";
 import { createLand, setLandStatus, uploadLandPhoto } from "../services/api";
 import "./publish.css";
+
+// Solo se monta en el paso 2, ya en el navegador: Leaflet no se puede evaluar en el servidor.
+const LocationPicker = lazy(() => import("../components/LocationPicker"));
 
 const MAX_PHOTOS = 10;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -40,6 +46,7 @@ interface Form {
   district: string;
   corregimiento: string;
   addressLine: string;
+  point: LatLng | null;
   currency: Currency;
   pricePerMonth: string;
   salePrice: string;
@@ -57,6 +64,7 @@ const EMPTY: Form = {
   district: "",
   corregimiento: "",
   addressLine: "",
+  point: null,
   currency: "USD",
   pricePerMonth: "",
   salePrice: "",
@@ -130,7 +138,8 @@ export default function PublishLandPage() {
   const changeProvince = (province: string) => {
     // Al cambiar de provincia, el distrito anterior deja de ser válido: se
     // limpia para no arrastrar, p.ej., «Boquete» a una publicación de Coclé.
-    setForm((prev) => ({ ...prev, province, district: "" }));
+    // Lo mismo con el punto del mapa.
+    setForm((prev) => ({ ...prev, province, district: "", point: null }));
     setDistrictOther(false);
     setError("");
   };
@@ -144,7 +153,18 @@ export default function PublishLandPage() {
       setDistrictOther(false);
       set("district", value);
     }
+    set("point", null);
   };
+
+  const placePoint = (point: LatLng) => {
+    const [lat, lng] = point;
+    const { minLat, maxLat, minLng, maxLng } = PANAMA_BOUNDS;
+    if (lat < minLat || lat > maxLat || lng < minLng || lng > maxLng) {
+      return setError("El punto está fuera de Panamá.");
+    }
+    set("point", point);
+  };
+  const mapCenter = districtCenter(form)?.center;
   const toggleUse = (u: LandUse) =>
     setForm((prev) => ({
       ...prev,
@@ -283,6 +303,7 @@ export default function PublishLandPage() {
         district: form.district.trim(),
         corregimiento: form.corregimiento.trim() || undefined,
         addressLine: form.addressLine.trim() || undefined,
+        ...(form.point ? { lat: form.point[0], lng: form.point[1] } : {}),
       },
       availability: {
         availableFrom: form.availableFrom || undefined,
@@ -467,9 +488,29 @@ export default function PublishLandPage() {
               <input className="pub-input" value={form.corregimiento} onChange={(e) => set("corregimiento", e.target.value)} placeholder="El Espinal" />
               <label className="pub-label pub-label--mt">Dirección / referencia</label>
               <input className="pub-input" value={form.addressLine} onChange={(e) => set("addressLine", e.target.value)} placeholder="Sector, camino principal…" />
-              <p className="pub-hint">
-                <MapPin size={14} /> Podrás afinar la ubicación exacta en el mapa más adelante.
-              </p>
+              {mapCenter && form.district.trim() && (
+                <>
+                  <p className="pub-label pub-label--mt">
+                    Punto en el mapa <span>(opcional)</span>
+                  </p>
+                  <div className="pub-map" data-testid="publish-map">
+                    <Suspense fallback={null}>
+                      <LocationPicker center={mapCenter} value={form.point} onChange={placePoint} />
+                    </Suspense>
+                  </div>
+                  <p className="pub-hint">
+                    <MapPin size={14} />
+                    {form.point
+                      ? "Arrastra el marcador o haz clic en otro sitio para corregirlo."
+                      : "Haz clic donde está el terreno. Si no lo marcas, saldrá en una zona aproximada del distrito."}
+                    {form.point && (
+                      <button type="button" className="pub-map__clear" onClick={() => set("point", null)}>
+                        Quitar el punto
+                      </button>
+                    )}
+                  </p>
+                </>
+              )}
             </div>
           )}
 

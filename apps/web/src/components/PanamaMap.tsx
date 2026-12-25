@@ -3,8 +3,9 @@ import { MapContainer, TileLayer, Marker, Popup, GeoJSON, useMap } from "react-l
 import "leaflet/dist/leaflet.css";
 import "leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css";
 import "leaflet-defaulticon-compatibility";
+import type { LandDto } from "@terrashare/shared";
 import { formatLandPriceShort } from "../lib/land-price";
-import { getLandPosition } from "../data/province-centers";
+import { getLandPosition } from "../lib/land-position";
 
 type LandLike = Record<string, any>;
 type LatLngTuple = [number, number];
@@ -28,6 +29,17 @@ function MapController({ center, zoom }: { center: LatLngTuple; zoom: number }) 
   return null;
 }
 
+/**
+ * Nombre de cada silueta que no coincide con el nuestro. El archivo es anterior
+ * a la creación de Panamá Oeste, que ahí sigue dentro de Panamá.
+ */
+const SHAPE_TERRITORIES: Record<string, string[]> = {
+  "Panamá": ["Panamá", "Panamá Oeste"],
+  "Comarca Emberá": ["Emberá-Wounaan"],
+  "Comarca Kuna Yala": ["Guna Yala"],
+  "Comarca Ngöbe Buglé": ["Ngäbe-Buglé"],
+};
+
 function ProvinceLayer({ lands, provinces }: { lands: LandLike[]; provinces: any }) {
   const provinceCounts: Record<string, number> = {};
   lands.forEach((land) => {
@@ -37,9 +49,15 @@ function ProvinceLayer({ lands, provinces }: { lands: LandLike[]; provinces: any
 
   if (!provinces) return null;
 
+  const territoriesOf = (feature: any): string[] => {
+    const name = feature.properties?.NOMBRE;
+    return SHAPE_TERRITORIES[name] ?? [name];
+  };
+  const countOf = (feature: any) =>
+    territoriesOf(feature).reduce((total, name) => total + (provinceCounts[name] || 0), 0);
+
   const style = (feature: any) => {
-    const provinceName = feature.properties?.NOMBRE;
-    const count = provinceCounts[provinceName] || 0;
+    const count = countOf(feature);
     const hasLand = count > 0;
 
     return {
@@ -51,8 +69,8 @@ function ProvinceLayer({ lands, provinces }: { lands: LandLike[]; provinces: any
   };
 
   const onEachFeature = (feature: any, layer: any) => {
-    const provinceName = feature.properties?.NOMBRE;
-    const count = provinceCounts[provinceName] || 0;
+    const provinceName = territoriesOf(feature).join(" y ");
+    const count = countOf(feature);
     
     if (count > 0) {
       layer.bindPopup(`<strong>${provinceName}</strong><br/>${count} terreno${count !== 1 ? "s" : ""}`);
@@ -69,12 +87,12 @@ function ProvinceLayer({ lands, provinces }: { lands: LandLike[]; provinces: any
 }
 
 function MapPin({ land, onClick }: { land: LandLike; onClick: (land: LandLike) => void }) {
-  const position = getLandPosition(land.location);
-  if (!position) return null;
+  const found = getLandPosition(land as LandDto);
+  if (!found) return null;
 
   return (
     <Marker 
-      position={position}
+      position={found.position}
       eventHandlers={{
         click: () => onClick(land),
       }}
@@ -85,6 +103,11 @@ function MapPin({ land, onClick }: { land: LandLike; onClick: (land: LandLike) =
           <h4>{land.title}</h4>
           <p>{land.location?.province} · {land.location?.district}</p>
           <strong>{formatLandPriceShort(land)}</strong>
+          {found.precision !== "exact" && (
+            <p className="popup-approx">
+              Ubicación aproximada: solo se conoce {found.precision === "district" ? "el distrito" : "la provincia"}
+            </p>
+          )}
         </div>
       </Popup>
     </Marker>
@@ -113,7 +136,7 @@ export default function PanamaMap({ lands, selectedLand, onSelectLand }: PanamaM
   }, []);
 
   const selectedPosition = selectedLand 
-    ? getLandPosition(selectedLand.location)
+    ? getLandPosition(selectedLand as LandDto)?.position
     : null;
   
   const flyZoom = selectedLand ? 10 : DEFAULT_ZOOM;

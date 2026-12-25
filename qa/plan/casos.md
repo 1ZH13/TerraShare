@@ -26,6 +26,7 @@ La prueba de cada caso y su estado están en la [matriz](matriz.md).
 | FIL-02 | Baja | Poner un mínimo mayor que el máximo o un valor negativo | La web lo explica y no busca; la API responde 400 |
 | COM-01 | Media | Sin iniciar sesión, comparar tres terrenos desde sus fichas, quitar uno y recargar | Se ven lado a lado, la lista se conserva y la ficha cabe en un móvil |
 | COM-02 | Baja | Añadir un cuarto terreno a la comparación desde el catálogo | Avisa del máximo y no lo añade |
+| MAP-01 | Media | Abrir el catálogo sin sesión y pulsar un marcador del mapa | Hay un marcador por terreno, en tierra y en su distrito, y se abre su resumen |
 | INV-01 | Alta | Sin sesión, buscar un terreno, abrir su ficha y solicitarlo | Solo entonces pide entrar, y vuelve a la solicitud para enviarla |
 | INV-02 | Media | Sin sesión, guardar un terreno, preguntar al dueño, guardar una búsqueda y publicar | Tras entrar, vuelve a la misma pantalla y termina la acción |
 | INV-03 | Alta | Pedir el catálogo a la API sin sesión | Ningún terreno lleva el id del dueño |

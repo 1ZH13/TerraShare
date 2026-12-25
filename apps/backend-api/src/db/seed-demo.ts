@@ -20,6 +20,7 @@
  */
 import { createHash } from "node:crypto";
 
+import { districtCenter, pointNear } from "@terrashare/shared";
 import mongoose from "mongoose";
 
 import {
@@ -556,6 +557,7 @@ export function buildDemoData(): Built {
   const lands = landSpecs.map((spec, i) => {
     // El uso viaja con el plan para que cada terreno reciba fotos de lo suyo.
     photoPlan.push({ landId: spec.id, count: spec.photoCount, seed: i + 1, use: spec.allowedUses[0] });
+    const [lat, lng] = pointNear(districtCenter(spec)!.center, rng(), rng());
     return {
       id: spec.id,
       ownerId: spec.ownerId,
@@ -571,8 +573,8 @@ export function buildDemoData(): Built {
         // reutilizarla aquí ponía cosas como «corregimiento: David» dentro de
         // Boquete. Mejor no mostrar el dato que mostrarlo mal.
         corregimiento: undefined,
-        lat: 7.5 + rng() * 1.9,
-        lng: -82.5 + rng() * 4.5,
+        lat,
+        lng,
       },
       availability: { availableFrom: ymd(daysAgo(between(0, 30))) },
       priceRule: { currency: "USD", pricePerMonth: spec.pricePerMonth },

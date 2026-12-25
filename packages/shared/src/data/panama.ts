@@ -50,7 +50,7 @@ export type PanamaTerritory = (typeof PANAMA_TERRITORIES)[number];
  * canónica, en vez de rechazarlos: quien escribe desde un teclado sin tildes no
  * debería quedarse sin publicar.
  */
-const fold = (value: string): string =>
+export const foldName = (value: string): string =>
   value
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
@@ -63,8 +63,8 @@ const fold = (value: string): string =>
  */
 export const canonicalTerritory = (value: string | null | undefined): PanamaTerritory | undefined => {
   if (typeof value !== "string" || !value.trim()) return undefined;
-  const target = fold(value);
-  return PANAMA_TERRITORIES.find((territory) => fold(territory) === target);
+  const target = foldName(value);
+  return PANAMA_TERRITORIES.find((territory) => foldName(territory) === target);
 };
 
 /**

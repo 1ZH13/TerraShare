@@ -6,8 +6,8 @@ y las [historias de usuario](../../docs/historias-usuario/index.html). Los resul
 
 | Estado | Filas | Significado |
 |---|---|---|
-| Cubierto | 115 | Una prueba automática comprueba el resultado esperado |
-| Parcial | 17 | Se comprueba una parte; se indica cuál falta |
+| Cubierto | 116 | Una prueba automática comprueba el resultado esperado |
+| Parcial | 16 | Se comprueba una parte; se indica cuál falta |
 | Sin prueba | 1 | Existe en la aplicación, sin prueba automática |
 | No implementado | 2 | La aplicación no lo tiene |
 | Fuera de alcance | 1 | No aplica a este proyecto |
@@ -86,7 +86,7 @@ Se han enlazado a las pruebas que ya existían; no tienen un caso escrito aparte
 |---|---|---|---|
 | HU-05, CAT-01 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts), [k6/catalogo](../k6/catalogo.js) | Cubierto | Pasa |
 | HU-06, CAT-02, CAT-03, CAT-04 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts), [web/catalog-filters](../../apps/web/src/lib/catalog-filters.test.ts) | Cubierto | Pasa |
-| CAT-06 | [e2e/catalog-map.authenticated](../../apps/web/tests/e2e/catalog-map.authenticated.spec.js) | Parcial: el mapa carga; no se comprueban los marcadores | Pasa |
+| CAT-06 | [e2e/catalog-map.authenticated](../../apps/web/tests/e2e/catalog-map.authenticated.spec.js), [qa/catalogo](../../apps/web/tests/qa/catalogo.spec.js), [web/land-position](../../apps/web/src/lib/land-position.test.ts) | Cubierto | Pasa |
 | CAT-08, HU-59 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts), [lib/text-search](../../apps/backend-api/src/lib/text-search.test.ts) | Cubierto | Pasa |
 | HU-07 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts) | Cubierto | Pasa |
 | HU-93 | [api/favorites](../../apps/backend-api/src/routes/favorites.test.ts), Postman 04 | Cubierto | Pasa |
