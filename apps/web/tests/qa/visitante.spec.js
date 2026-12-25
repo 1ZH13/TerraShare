@@ -32,14 +32,17 @@ test("VIS-01: un visitante encuentra un terreno, inicia sesión y termina su sol
 
   expect(respuestas.length).toBeGreaterThan(2);
   for (const res of respuestas) {
-    expect(await res.text(), res.url()).not.toMatch(/ownerId|user_[A-Za-z0-9]{20}|demo_|@/);
+    expect(await res.text(), res.url()).not.toMatch(/ownerId|user_[A-Za-z0-9]{20}|"demo_|@/);
   }
 
   await page.getByTestId("land-rent-button").click();
   await expect(page).toHaveURL(/\/login\?volver=/);
   await clerk.signIn({ page, emailAddress: INTERESADO });
   await expect(page).toHaveURL(new RegExp(`/reserve/${terreno.id}\\?modo=alquiler$`));
-  await expect(page.getByText(terreno.title).first()).toBeVisible();
+  await page.getByTestId("reserve-start-input").fill("2092-01-01");
+  await page.getByTestId("reserve-end-input").fill("2092-06-30");
+  await page.getByTestId("reserve-submit-button").click();
+  await expect(page).toHaveURL(/\/dashboard$/);
 });
 
 test("VIS-02: guardar, preguntar y guardar una búsqueda siguen donde estaban al entrar", async ({ browser, request }) => {

@@ -33,6 +33,9 @@ Feature: Qué puede hacer cada persona con cada recurso
       | un aviso del interesado  | 'notifications/' + ids.aviso         | 401       | 200        | 403   | 403   | 200   | 403       |
       | las analíticas del dueño | 'analytics/owner/' + personas.dueno  | 401       | 403        | 200   | 403   | 200   | 403       |
       | los favoritos propios    | 'users/me/favorites'                 | 401       | 200        | 200   | 200   | 200   | 403       |
+      | el perfil del dueño      | 'users/' + personas.dueno + '/public'  | 401     | 200        | 200   | 200   | 200   | 403       |
+      | las reseñas del dueño    | 'users/' + personas.dueno + '/reviews' | 401     | 200        | 200   | 200   | 200   | 403       |
+      | la nota del dueño        | 'users/' + personas.dueno + '/rating'  | 401     | 200        | 200   | 200   | 200   | 403       |
 
   Scenario Outline: PER-02 Solo el administrador abre <ruta>
     * match probar('get', '<ruta>', null) == { visitante: 401, interesado: 403, dueno: 403, ajeno: 403, admin: 200, bloqueado: 403 }

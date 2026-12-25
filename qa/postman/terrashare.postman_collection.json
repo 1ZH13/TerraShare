@@ -332,6 +332,41 @@
           ],
           "request": {
             "method": "GET",
+            "header": [
+              {
+                "key": "x-dev-user-id",
+                "value": "{{interesado}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{dueno}}/public",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{dueno}}",
+                "public"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Perfil ajeno sin sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/users/{{dueno}}/public",
@@ -593,6 +628,7 @@
                   "  const { data } = pm.response.json();",
                   "  pm.expect(data.id).to.eql(pm.collectionVariables.get(\"landId\"));",
                   "  pm.expect(data.priceRule.pricePerMonth).to.eql(100);",
+                  "  pm.expect(data).to.not.have.property(\"ownerId\");",
                   "});"
                 ]
               }
@@ -615,6 +651,40 @@
           "response": []
         },
         {
+          "name": "Su dueño, visto por un visitante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Da señales de confianza sin decir quién es\", () => {",
+                  "  const { data } = pm.response.json();",
+                  "  pm.expect(data).to.have.all.keys(\"verified\", \"memberSince\", \"activeLandsCount\", \"averageRating\", \"totalReviews\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lands/{{landId}}/owner",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lands",
+                "{{landId}}",
+                "owner"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Catálogo filtrado por provincia",
           "event": [
             {
@@ -629,6 +699,7 @@
                   "  data.items.forEach((l) => {",
                   "    pm.expect(l.status).to.eql(\"active\");",
                   "    pm.expect(l.location.province).to.eql(\"Coclé\");",
+                  "    pm.expect(l).to.not.have.property(\"ownerId\");",
                   "  });",
                   "});"
                 ]
@@ -2685,7 +2756,12 @@
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "x-dev-user-id",
+                "value": "{{interesado}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/users/{{dueno}}/rating",
               "host": [
