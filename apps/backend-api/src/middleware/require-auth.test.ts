@@ -55,6 +55,13 @@ describe("ensureUserInMongo (D-4)", () => {
     expect(doc?.profile.province).toBe("Chiriquí");
     expect(doc?.profile.marketPreference).toBe("ofrezco");
   });
+
+  it("guarda el cambio de rol sin reiniciar: de él depende quién recibe las alertas", async () => {
+    for (const role of ["user", "admin", "user"] as const) {
+      await ensureUserInMongo({ ...makeUser("user_promoted"), role });
+      expect((await User.findOne({ clerkUserId: "user_promoted" }).lean())?.role).toBe(role);
+    }
+  });
 });
 
 describe("upsertAuthUser", () => {

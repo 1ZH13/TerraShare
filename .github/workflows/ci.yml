@@ -186,6 +186,14 @@ jobs:
       - run: bunx playwright install chromium
         working-directory: apps/web
         timeout-minutes: 5
+      # El entorno de QA no consulta a Clerk: hay que decirle qué cuenta administra.
+      - name: Localizar la cuenta administradora de prueba
+        run: |
+          id=$(curl -fsS -G https://api.clerk.com/v1/users \
+            -H "Authorization: Bearer $CLERK_SECRET_KEY" \
+            --data-urlencode "email_address=terra.admin+clerk_test@example.com" | jq -er '.[0].id')
+          echo "::add-mask::$id"
+          echo "SEED_ADMIN_CLERK_ID=$id" >> "$GITHUB_ENV"
       - name: Levantar el entorno de QA
         run: bun run qa:up
       - name: Colección de Postman
