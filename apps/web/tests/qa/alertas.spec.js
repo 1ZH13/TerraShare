@@ -11,7 +11,7 @@ test("ALE-01: el administrador recibe la alerta, abre el panel y ve que se resol
   await clerk.signIn({ page, emailAddress: "terra.admin+clerk_test@example.com" });
 
   // La cuenta se registra en la primera petición; antes no hay a quién avisar.
-  const registrada = page.waitForResponse((r) => r.url().endsWith("/notifications") && r.request().method() === "GET");
+  const registrada = page.waitForResponse((r) => r.url().startsWith(`${API_URL}/notifications`) && r.request().method() === "GET");
   await page.goto("/dashboard/notifications");
   expect((await registrada).status()).toBe(200);
 
