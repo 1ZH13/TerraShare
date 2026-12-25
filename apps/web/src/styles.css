@@ -543,6 +543,55 @@ a {
   margin: 12px 16px;
 }
 
+/* Por encima de las capas de Leaflet, que llegan a 1000. */
+.map-legend {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1000;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  border-radius: 10px;
+  background: #fffdf8;
+  color: #2b3a30;
+  font-size: 0.78rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+}
+
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-legend__pin,
+.map-legend__area {
+  flex: none;
+  width: 16px;
+}
+
+.map-legend__pin {
+  height: 16px;
+  transform: scale(0.75) rotate(-45deg);
+  border-radius: 50% 50% 50% 0;
+  background: #2a81cb;
+}
+
+.map-legend__area {
+  height: 12px;
+  border: 1.25px solid;
+  border-radius: 3px;
+}
+
+.land-popup .popup-approx {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+}
+
 .land-popup .popup-badge {
   display: inline-block;
   font-size: 0.7rem;

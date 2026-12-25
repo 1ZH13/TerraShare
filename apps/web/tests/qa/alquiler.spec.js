@@ -53,6 +53,9 @@ test.describe("Alquiler de principio a fin", () => {
       await dueno.getByTestId("publish-next-button").click();
       await dueno.getByTestId("publish-province-select").selectOption("Coclé");
       await dueno.getByTestId("publish-district-select").selectOption("Penonomé");
+      const mapa = dueno.getByTestId("publish-map");
+      await mapa.locator(".leaflet-container").click({ position: { x: 200, y: 120 } });
+      await expect(mapa.locator(".leaflet-marker-icon")).toHaveCount(1);
       await dueno.getByTestId("publish-next-button").click();
       await dueno.getByTestId("publish-price-input").fill("450");
       await dueno.getByTestId("publish-next-button").click();
@@ -61,6 +64,9 @@ test.describe("Alquiler de principio a fin", () => {
       const card = dueno.locator('a[data-testid^="my-land-"]', { hasText: titulo });
       await expect(card).toBeVisible();
       landId = (await card.getAttribute("href")).split("/").pop();
+      const { data } = await (await request.get(`${API_URL}/lands/${landId}`)).json();
+      expect(Math.abs(data.location.lat - 8.5186), "latitud cerca de Penonomé").toBeLessThan(0.1);
+      expect(Math.abs(data.location.lng - -80.3553), "longitud cerca de Penonomé").toBeLessThan(0.2);
     });
 
     await test.step("el interesado lo solicita", async () => {

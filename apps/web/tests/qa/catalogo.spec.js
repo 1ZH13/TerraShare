@@ -28,6 +28,18 @@ test("FIL-01 y FIL-02: filtrar el catálogo por área", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Guardar búsqueda" })).toBeDisabled();
 });
 
+test("MAP-01: un visitante ve un marcador por terreno y abre su ficha desde el mapa", async ({ page }) => {
+  await page.goto("/catalog");
+  const cards = page.locator(".cat-card");
+  await expect(cards.first()).toBeVisible();
+  const markers = page.locator(".cat-mapcol .leaflet-marker-icon");
+  await expect(markers).toHaveCount(await cards.count());
+  await expect(page.getByRole("list", { name: "Leyenda del mapa" })).toContainText("Provincia con terrenos");
+  await markers.last().dispatchEvent("click");
+  await expect(page.locator(".land-popup h4")).toBeVisible();
+  await expect(page.locator(".cat-mapcard__title")).toHaveText(await page.locator(".land-popup h4").innerText());
+});
+
 test("COM-01: un visitante compara terrenos desde sus fichas", async ({ page, request }) => {
   const { data } = await (await request.get(`${API_URL}/lands?pageSize=4`)).json();
   const [a, b, c, d] = data.items;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { SPREAD_DEGREES, districtCenter } from "@terrashare/shared";
 
 import { DEMO_ACCOUNTS, demoAccountId } from "./demo-accounts";
 import { buildDemoData } from "./seed-demo";
@@ -22,6 +23,15 @@ describe("seed de demostración — integridad referencial", () => {
   it("todos los terrenos pertenecen a un usuario sembrado", () => {
     for (const land of data.lands) {
       expect(userIds.has(land.ownerId as string)).toBe(true);
+    }
+  });
+
+  it("cada terreno está en el mapa dentro de su distrito", () => {
+    for (const land of data.lands) {
+      const location = land.location as { province: string; district: string; lat: number; lng: number };
+      const found = districtCenter(location)!;
+      expect(`${location.district}: ${found.precision}`).toBe(`${location.district}: district`);
+      expect(Math.hypot(location.lat - found.center[0], location.lng - found.center[1])).toBeLessThanOrEqual(SPREAD_DEGREES * 1.01);
     }
   });
 

@@ -36,3 +36,6 @@ correrlas en un paso de despliegue aparte. El estado también se consulta vía
   entidad (`id`, y `clerkUserId`/`eventId`/`key` donde aplica). Los nombres de
   colección se derivan de los modelos Mongoose para apuntar siempre a la
   colección real (evita el desajuste de nombres del hallazgo A-2).
+- **003 relocate-seeded-lands** — lleva a su distrito los terrenos de ejemplo,
+  que tenían coordenadas al azar. No toca los publicados por usuarios, y guarda
+  el punto anterior en `_migration_003_locations` para poder revertir.

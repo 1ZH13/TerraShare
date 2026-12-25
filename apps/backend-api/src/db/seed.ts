@@ -1,3 +1,4 @@
+import { districtCenter, pointNear } from "@terrashare/shared";
 import mongoose from "mongoose";
 
 import {
@@ -122,6 +123,8 @@ function generateLands(count: number, userIds: string[]) {
     }
 
     const area = randomBetween(5, 500);
+    const { center } = districtCenter({ province: province.name, district })!;
+    const [lat, lng] = pointNear(center, Math.random(), Math.random());
     // Mezcla: ~60% alquiler, ~25% venta, ~15% ambas.
     const roll = Math.random();
     const operation = roll < 0.6 ? "alquiler" : roll < 0.85 ? "venta" : "ambas";
@@ -138,8 +141,8 @@ function generateLands(count: number, userIds: string[]) {
         province: province.name,
         district: district,
         corregimiento: `Corregimiento ${String(i + 1).padStart(2, "0")}`,
-        lat: 8 + Math.random() * 2,
-        lng: -80 + Math.random() * 3,
+        lat,
+        lng,
       },
       availability: {
         availableFrom: randomDate(90),

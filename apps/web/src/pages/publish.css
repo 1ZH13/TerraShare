@@ -301,3 +301,20 @@ textarea.pub-input { min-height: 92px; resize: vertical; }
   .pub-grid2, .pub-grid-loc { grid-template-columns: 1fr; }
   .pub-card { padding: 22px; }
 }
+
+/* Punto del terreno. `isolation` encierra los z-index altos de Leaflet. */
+.pub-map {
+  height: 300px;
+  border-radius: 14px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.pub-map__clear {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

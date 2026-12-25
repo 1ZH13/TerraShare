@@ -3,8 +3,9 @@ import { MapContainer, TileLayer, Marker, Popup, GeoJSON, useMap } from "react-l
 import "leaflet/dist/leaflet.css";
 import "leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css";
 import "leaflet-defaulticon-compatibility";
+import type { LandDto } from "@terrashare/shared";
 import { formatLandPriceShort } from "../lib/land-price";
-import { getLandPosition } from "../data/province-centers";
+import { getLandPosition } from "../lib/land-position";
 
 type LandLike = Record<string, any>;
 type LatLngTuple = [number, number];
@@ -28,6 +29,33 @@ function MapController({ center, zoom }: { center: LatLngTuple; zoom: number }) 
   return null;
 }
 
+/** Los límites del INEC aún no separan la comarca naso de Bocas del Toro. */
+const SHAPE_TERRITORIES: Record<string, string[]> = {
+  "Bocas del Toro": ["Bocas del Toro", "Naso Tjër Di"],
+};
+
+/** Los mismos tonos en el mapa y en su leyenda. */
+const WITH_LANDS = { fillColor: "#4f9a6e", fillOpacity: 0.16, color: "#5c9a78", weight: 1.25 };
+const WITHOUT_LANDS = { fillColor: "#e8e4d9", fillOpacity: 0.1, color: "#c9c4b5", weight: 1 };
+
+function MapLegend() {
+  return (
+    <ul className="map-legend" aria-label="Leyenda del mapa">
+      <li>
+        <span className="map-legend__pin" aria-hidden="true" /> Terreno
+      </li>
+      <li>
+        <span
+          className="map-legend__area"
+          aria-hidden="true"
+          style={{ background: `${WITH_LANDS.fillColor}40`, borderColor: WITH_LANDS.color }}
+        />
+        Provincia con terrenos
+      </li>
+    </ul>
+  );
+}
+
 function ProvinceLayer({ lands, provinces }: { lands: LandLike[]; provinces: any }) {
   const provinceCounts: Record<string, number> = {};
   lands.forEach((land) => {
@@ -37,22 +65,20 @@ function ProvinceLayer({ lands, provinces }: { lands: LandLike[]; provinces: any
 
   if (!provinces) return null;
 
-  const style = (feature: any) => {
-    const provinceName = feature.properties?.NOMBRE;
-    const count = provinceCounts[provinceName] || 0;
-    const hasLand = count > 0;
+  const territoriesOf = (feature: any): string[] => {
+    const name = feature.properties?.NOMBRE;
+    return SHAPE_TERRITORIES[name] ?? [name];
+  };
+  const countOf = (feature: any) =>
+    territoriesOf(feature).reduce((total, name) => total + (provinceCounts[name] || 0), 0);
 
-    return {
-      fillColor: hasLand ? "#0b5f37" : "#e8e4d9",
-      fillOpacity: hasLand ? 0.3 : 0.1,
-      color: hasLand ? "#0b5f37" : "#c9c4b5",
-      weight: hasLand ? 2 : 1,
-    };
+  const style = (feature: any) => {
+    return countOf(feature) > 0 ? WITH_LANDS : WITHOUT_LANDS;
   };
 
   const onEachFeature = (feature: any, layer: any) => {
-    const provinceName = feature.properties?.NOMBRE;
-    const count = provinceCounts[provinceName] || 0;
+    const provinceName = territoriesOf(feature).filter((name) => provinceCounts[name]).join(" y ");
+    const count = countOf(feature);
     
     if (count > 0) {
       layer.bindPopup(`<strong>${provinceName}</strong><br/>${count} terreno${count !== 1 ? "s" : ""}`);
@@ -61,7 +87,8 @@ function ProvinceLayer({ lands, provinces }: { lands: LandLike[]; provinces: any
 
   return (
     <GeoJSON 
-      data={provinces} 
+      data={provinces}
+      attribution='Límites: <a href="https://data.humdata.org/dataset/cod-ab-pan">INEC</a>'
       style={style}
       onEachFeature={onEachFeature}
     />
@@ -69,12 +96,12 @@ function ProvinceLayer({ lands, provinces }: { lands: LandLike[]; provinces: any
 }
 
 function MapPin({ land, onClick }: { land: LandLike; onClick: (land: LandLike) => void }) {
-  const position = getLandPosition(land.location);
-  if (!position) return null;
+  const found = getLandPosition(land as LandDto);
+  if (!found) return null;
 
   return (
     <Marker 
-      position={position}
+      position={found.position}
       eventHandlers={{
         click: () => onClick(land),
       }}
@@ -85,6 +112,11 @@ function MapPin({ land, onClick }: { land: LandLike; onClick: (land: LandLike) =
           <h4>{land.title}</h4>
           <p>{land.location?.province} · {land.location?.district}</p>
           <strong>{formatLandPriceShort(land)}</strong>
+          {found.precision !== "exact" && (
+            <p className="popup-approx">
+              Ubicación aproximada: solo se conoce {found.precision === "district" ? "el distrito" : "la provincia"}
+            </p>
+          )}
         </div>
       </Popup>
     </Marker>
@@ -113,7 +145,7 @@ export default function PanamaMap({ lands, selectedLand, onSelectLand }: PanamaM
   }, []);
 
   const selectedPosition = selectedLand 
-    ? getLandPosition(selectedLand.location)
+    ? getLandPosition(selectedLand as LandDto)?.position
     : null;
   
   const flyZoom = selectedLand ? 10 : DEFAULT_ZOOM;
@@ -145,6 +177,7 @@ export default function PanamaMap({ lands, selectedLand, onSelectLand }: PanamaM
           <MapController center={selectedPosition} zoom={flyZoom} />
         )}
       </MapContainer>
+      <MapLegend />
     </div>
   );
 }
