@@ -535,6 +535,8 @@ export interface INotification extends Document {
   type: string;
   title: string;
   body?: string;
+  /** Pantalla de la web que se abre al pulsarla. */
+  actionUrl?: string;
   read: boolean;
   readAt?: string;
   createdAt: Date;
@@ -546,6 +548,7 @@ const NotificationSchema = new Schema<INotification>({
   type: { type: String, required: true },
   title: { type: String, required: true },
   body: { type: String },
+  actionUrl: { type: String },
   read: { type: Boolean, default: false },
   readAt: { type: String },
   createdAt: { type: Date, default: Date.now },

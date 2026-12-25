@@ -502,6 +502,8 @@ sesión y `/dashboard/admin`, rol admin.
 | D-11 | Chat: mixto (interno + WhatsApp con teléfono) |
 | D-12 | Login opcional para ver, obligatorio para acciones transaccionales |
 | D-13 | Proyecto personal: el flujo de trabajo está en [WORKFLOW.md](WORKFLOW.md) |
+| D-14 | Las alertas de operación llegan a los administradores dentro de la aplicación, sin correo ni Slack |
+| D-15 | La web está solo en español; la traducción queda fuera de alcance |
 
 ## 15. Preguntas abiertas
 

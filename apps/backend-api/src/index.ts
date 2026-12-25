@@ -6,6 +6,7 @@ import { connectMongoose } from "./db/mongoose";
 import { createApp } from "./app";
 import { seedDatabase } from "./db/seed";
 import { resumePendingDeletions } from "./lib/account-deletion";
+import { startAlertMonitor } from "./lib/alerts";
 import { migrateUp } from "./lib/migrator";
 import { Land } from "./db/schemas";
 
@@ -70,6 +71,7 @@ async function init() {
 }
 
 init();
+startAlertMonitor(env.alertsIntervalSeconds);
 
 export default {
   port: env.apiPort,

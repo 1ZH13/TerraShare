@@ -26,6 +26,8 @@ services:
       # Alto para las pruebas de carga; bájalo para probar el límite.
       RATE_LIMIT_IP_PER_MINUTE: ${QA_RATE_LIMIT_IP_PER_MINUTE:-100000}
       RATE_LIMIT_USER_PER_MINUTE: ${QA_RATE_LIMIT_USER_PER_MINUTE:-100000}
+      # Alertas en segundos y no en minutos, para poder probarlas.
+      ALERTS_INTERVAL_SECONDS: 3
       SEED_BASE_DATE: "2026-12-01T12:00:00.000Z"
     depends_on:
       qa-mongo:

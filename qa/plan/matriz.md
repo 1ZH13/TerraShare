@@ -7,9 +7,9 @@ y las [historias de usuario](../../docs/historias-usuario/index.html). Los resul
 | Estado | Filas | Significado |
 |---|---|---|
 | Cubierto | 111 | Una prueba automática comprueba el resultado esperado |
-| Parcial | 18 | Se comprueba una parte; se indica cuál falta |
+| Parcial | 17 | Se comprueba una parte; se indica cuál falta |
 | Sin prueba | 1 | Existe en la aplicación, sin prueba automática |
-| No implementado | 1 | La aplicación no lo tiene |
+| No implementado | 2 | La aplicación no lo tiene |
 | Fuera de alcance | 1 | No aplica a este proyecto |
 
 `bun run qa:matriz` comprueba que los enlaces existen y que no falta ningún requisito. «Postman 05»
@@ -150,7 +150,7 @@ Se han enlazado a las pruebas que ya existían; no tienen un caso escrito aparte
 | HU-44 | [mw/logger](../../apps/backend-api/src/middleware/logger.test.ts) | Cubierto | Pasa |
 | HU-45 | [mw/metrics](../../apps/backend-api/src/middleware/metrics.test.ts) | Parcial: sin tablero | Pasa |
 | HU-46 | — | No implementado: hay identificador de traza, pero no trazas distribuidas | — |
-| HU-47 | [lib/alerts](../../apps/backend-api/src/lib/alerts.test.ts) | Parcial: las reglas detectan el problema, pero nadie las consulta ni avisa (DEF-22) | Pasa |
+| HU-47 | [lib/alerts](../../apps/backend-api/src/lib/alerts.test.ts), [qa/alertas](../../apps/web/tests/qa/alertas.spec.js) | Parcial: avisa de errores y lentitud; si la API o la base se caen, no puede avisar | Pasa |
 | HU-48 | [api/health](../../apps/backend-api/src/routes/health.test.ts), Postman 01 | Cubierto | Pasa |
 | HU-49 | [mw/error-handler](../../apps/backend-api/src/middleware/error-handler.test.ts), [api/hardening](../../apps/backend-api/src/routes/hardening.test.ts) | Cubierto | Pasa |
 | HU-50 | [lib/circuit-breaker](../../apps/backend-api/src/lib/circuit-breaker.test.ts) | Cubierto | Pasa |
@@ -161,7 +161,7 @@ Se han enlazado a las pruebas que ya existían; no tienen un caso escrito aparte
 | HU-55 | [lib/migrator](../../apps/backend-api/src/lib/migrator.test.ts), [api/admin-migrations](../../apps/backend-api/src/routes/admin-migrations.test.ts) | Cubierto | Pasa |
 | HU-56 | [lib/backup](../../apps/backend-api/src/lib/backup.test.ts), [api/backups](../../apps/backend-api/src/routes/backups.test.ts) | Cubierto | Pasa |
 | HU-61 | [e2e/a11y.smoke](../../apps/web/tests/e2e/a11y.smoke.spec.js) | Parcial: inicio, acceso y detalle del terreno | Pasa |
-| HU-62 | [web/i18n](../../apps/web/src/i18n/i18n.test.ts) | Parcial: solo «Privacidad» está traducida, sin forma de cambiar de idioma (DEF-23); falta la especificación OpenAPI | Pasa |
+| HU-62 | — | No implementado: falta la especificación OpenAPI. La traducción queda fuera de alcance | — |
 
 ### Servidor MCP
 
