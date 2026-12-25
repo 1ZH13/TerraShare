@@ -70,13 +70,17 @@ Son medidas de este portátil y varían entre ejecuciones; [k6](../k6/README.md)
 | DEF-21 | La ficha del terreno se sale de la pantalla en móvil | Baja | Corregido | COM-01 |
 | DEF-22 | Las alertas de operación no avisan a nadie | Media | Corregido | `alerts.test.ts`, ALE-01 |
 | DEF-23 | No se puede cambiar de idioma | Baja | Descartado | Fuera de alcance |
+| DEF-24 | El catálogo de la web exige iniciar sesión | Media | Corregido | INV-01 |
+| DEF-25 | La API da a cualquiera el id de Clerk de los dueños | Media | Corregido | `lands-guest.test.ts`, INV-03 e INV-04 |
+| DEF-26 | Los terrenos de una cuenta bloqueada siguen publicados | Media | Corregido | `lands-guest.test.ts` |
+| DEF-27 | Al iniciar sesión se pierde la pantalla y la acción | Media | Corregido | INV-01 e INV-02 |
 
 El detalle y los pasos están en [defectos](../plan/defectos.md).
 
 ## Cobertura
 
 La [matriz](../plan/matriz.md) recorre todos los requisitos del PRD y las 101 historias de usuario:
-111 filas cubiertas, 17 parciales, 1 sin prueba, 2 sin implementar y 1 fuera de alcance. «Cubierta»
+115 filas cubiertas, 17 parciales, 1 sin prueba, 2 sin implementar y 1 fuera de alcance. «Cubierta»
 significa que hay una prueba del resultado principal, no de todas las combinaciones.
 
 ## Riesgos y lo que no se ha cubierto
@@ -91,6 +95,7 @@ significa que hay una prueba del resultado principal, no de todas las combinacio
 | Otros navegadores y móviles | Solo se usan Edge y Chromium de escritorio |
 | Karate, Selenium y k6 | Se ejecutan en local; GitHub Actions no los lanza |
 | Alertas de operación | Llegan dentro de la aplicación: si la API o la base se caen, no pueden avisar |
+| Fotos de terrenos sin publicar | Quien guardó la dirección de una foto puede abrirla aunque el terreno se retire |
 | Dependencias de Newman | Dos avisos sin versión corregida (`@faker-js/faker`, alto; `csv-parse`, medio). Solo se usa para probar en local y en CI |
 | Driver de MongoDB de las pruebas | Tres avisos (crítico, alto y medio) en la copia 7.5.0 que trae `mongodb-memory-server`. La aplicación usa versiones ya corregidas |
 

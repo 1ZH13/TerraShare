@@ -12,7 +12,7 @@ const terrenoDeOtro = async (request) =>
     (land) => land.operation === "alquiler" && !land.id.includes("bob"),
   );
 
-test("VIS-01: un visitante encuentra un terreno, inicia sesión y termina su solicitud", async ({ page, request }) => {
+test("INV-01: un visitante encuentra un terreno, inicia sesión y termina su solicitud", async ({ page, request }) => {
   test.skip(!process.env.CLERK_TESTING_TOKEN, "Clerk sin configurar (falta CLERK_SECRET_KEY)");
   const terreno = await terrenoDeOtro(request);
   const respuestas = [];
@@ -45,7 +45,7 @@ test("VIS-01: un visitante encuentra un terreno, inicia sesión y termina su sol
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 
-test("VIS-02: guardar, preguntar y guardar una búsqueda siguen donde estaban al entrar", async ({ browser, request }) => {
+test("INV-02: guardar, preguntar y guardar una búsqueda siguen donde estaban al entrar", async ({ browser, request }) => {
   test.skip(!process.env.CLERK_TESTING_TOKEN, "Clerk sin configurar (falta CLERK_SECRET_KEY)");
   const terreno = await terrenoDeOtro(request);
   const comoVisitante = async (pasos) => {

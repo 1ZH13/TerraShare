@@ -3,7 +3,7 @@ Feature: Qué ve un visitante del catálogo
   Background:
     * url apiUrl
 
-  Scenario Outline: VIS-03 El catálogo <caso> no identifica a los dueños
+  Scenario Outline: INV-03 El catálogo <caso> no identifica a los dueños
     Given path 'lands'
     And params <filtros>
     When method get
@@ -17,14 +17,14 @@ Feature: Qué ve un visitante del catálogo
       | por texto    | { q: 'finca' }                               |
       | por cercanía | { lat: 8.5, lng: -80.5, radius: 500 }        |
 
-  Scenario: VIS-03 Con sesión sí se conoce al dueño
+  Scenario: INV-03 Con sesión sí se conoce al dueño
     Given path 'lands'
     And headers como('interesado')
     When method get
     Then status 200
     And match each response.data.items contains { ownerId: '#string' }
 
-  Scenario: VIS-04 La ficha y su dueño, sin nombre, contacto ni id
+  Scenario: INV-04 La ficha y su dueño, sin nombre, contacto ni id
     * def terreno = call read('classpath:comun/terreno.feature')
     Given path 'lands', terreno.landId
     When method get

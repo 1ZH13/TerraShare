@@ -32,9 +32,9 @@ Prefijo `/api/v1`. Acceso: **público**, **sesión** (cualquier usuario), **part
 | GET | `/auth/me` | sesión | Usuario actual |
 | PATCH | `/auth/profile` | sesión | Editar el perfil |
 | GET | `/auth/admin/ping` | admin | Comprobar acceso admin |
-| GET | `/users/:userId/public` | público | Perfil público de un dueño |
-| GET | `/users/:userId/reviews` | público | Reseñas recibidas |
-| GET | `/users/:userId/rating` | público | Calificación media |
+| GET | `/users/:userId/public` | sesión | Perfil público de un dueño |
+| GET | `/users/:userId/reviews` | sesión | Reseñas recibidas |
+| GET | `/users/:userId/rating` | sesión | Calificación media |
 | GET | `/me/data-export` | sesión | Exportar mis datos |
 | DELETE | `/me` | sesión | Eliminar mi cuenta |
 
@@ -46,6 +46,7 @@ Prefijo `/api/v1`. Acceso: **público**, **sesión** (cualquier usuario), **part
 | GET | `/lands/facets` | público | Provincias y usos para los filtros |
 | GET | `/lands/me` | sesión | Mis terrenos |
 | GET | `/lands/:landId` | público | Detalle |
+| GET | `/lands/:landId/owner` | público | Señales de confianza del dueño; el nombre, con sesión |
 | POST | `/lands` | sesión | Publicar |
 | PATCH | `/lands/:landId` | dueño | Editar |
 | PATCH | `/lands/:landId/status` | dueño | Cambiar estado |
@@ -53,6 +54,8 @@ Prefijo `/api/v1`. Acceso: **público**, **sesión** (cualquier usuario), **part
 | GET | `/lands/:landId/photos/:fileId` | público | Ver una foto |
 | POST | `/lands/:landId/photos` | dueño | Subir fotos |
 | DELETE | `/lands/:landId/photos/:fileId` | dueño | Borrar una foto |
+
+Sin sesión, los terrenos no llevan `ownerId`.
 
 Filtros de `GET /lands`: `q`, `use`, `province`, `district`, `operation`,
 `priceMin`, `priceMax`, `areaMin`, `areaMax`, `availableFrom`, `availableTo`, `sort`, `order`, `page`, `pageSize`.

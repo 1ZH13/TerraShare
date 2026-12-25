@@ -207,7 +207,9 @@
   <div class="story"><div class="h"><span class="num">HU-05</span><span class="title">Explorar el catálogo con paginación</span></div>
     <p class="us">Como <span class="r">visitante</span>, quiero ver el catálogo de terrenos paginado, para explorar la oferta disponible.</p>
     <ul class="ac">
-      <li><code>GET /lands</code> devuelve solo terrenos en estado <code>active</code>.</li>
+      <li>El catálogo, el mapa y los filtros se usan sin iniciar sesión.</li>
+      <li><code>GET /lands</code> devuelve solo terrenos en estado <code>active</code> de cuentas que no estén bloqueadas ni eliminadas.</li>
+      <li>Sin sesión, ningún terreno lleva el id de su dueño.</li>
       <li>Soporta <code>page</code> y <code>pageSize</code> con metadatos de paginación (total, páginas).</li>
     </ul>
   </div>
@@ -231,7 +233,8 @@
   <div class="story"><div class="h"><span class="num">HU-08</span><span class="title">Ver detalle de un terreno</span></div>
     <p class="us">Como <span class="r">visitante</span>, quiero ver el detalle de un terreno, para conocer ubicación, área, usos permitidos y precio.</p>
     <ul class="ac">
-      <li><code>GET /lands/:id</code> devuelve la ficha completa.</li>
+      <li><code>GET /lands/:id</code> devuelve la ficha completa; sin sesión, sin el id del dueño.</li>
+      <li>Solicitar, guardar o preguntar piden sesión y, al entrar, se sigue desde la misma ficha.</li>
       <li>Un terreno inexistente o inactivo devuelve <code>404</code>.</li>
     </ul>
   </div>
@@ -1155,10 +1158,10 @@
   </div>
 
   <div class="story"><div class="h"><span class="num">HU-96</span><span class="tag" style="background:var(--green);color:#fff">CONSTRUIDA</span><span class="title">Ver perfil público de un dueño</span></div>
-    <p class="us">Como <span class="r">visitante</span>, quiero ver el perfil público de un dueño con sus terrenos publicados, para evaluar su reputación antes de alquilar.</p>
+    <p class="us">Como <span class="r">visitante</span>, quiero saber si el dueño es de fiar, para evaluar su reputación antes de alquilar.</p>
     <ul class="ac">
-      <li><code>GET /users/:userId/public</code> devuelve datos públicos del dueño y sus publicaciones activas.</li>
-      <li>Un usuario inexistente devuelve <code>404</code>.</li>
+      <li><code>GET /lands/:landId/owner</code> devuelve si está verificado, su antigüedad, cuántos terrenos publica y su nota. El nombre solo se ve con sesión.</li>
+      <li><code>GET /users/:userId/public</code>, sus reseñas y su nota piden sesión. Nunca dan correo ni teléfono.</li>
     </ul>
   </div>
 
