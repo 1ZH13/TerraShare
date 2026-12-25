@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useUser } from "@clerk/clerk-react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import type { LandDto } from "@terrashare/shared";
 import {
@@ -42,6 +43,8 @@ import SaveSearchModal from "../components/SaveSearchModal";
 import { Dropdown } from "../components/ui";
 import PanamaMap from "../components/LazyPanamaMap";
 import EmptyState from "../components/EmptyState";
+import { takeAction } from "../lib/return-to";
+import { useAskForSession } from "../hooks/useAskForSession";
 import { useFavorites } from "../hooks/useFavorites";
 import { useCompareLands } from "../hooks/useCompareLands";
 import "./catalog.css";
@@ -97,8 +100,9 @@ export default function CatalogPage() {
   const [lands, setLands] = useState<LandDto[]>([]);
   const [status, setStatus] = useState<LoadState>("loading");
 
-  // Favoritos: el catálogo vive tras login, así que siempre habilitado.
-  const { isFavorite, toggle: toggleFavorite } = useFavorites();
+  const { isSignedIn } = useUser();
+  const askForSession = useAskForSession();
+  const { isFavorite, toggle: toggleFavorite } = useFavorites({ enabled: Boolean(isSignedIn) });
   // Comparador (HU-98): localStorage, máx. 3, sin backend.
   const {
     ids: compareIds,
@@ -137,6 +141,27 @@ export default function CatalogPage() {
   };
   const areaProblem = areaError(currentFilters);
   const canSave = hasAnyFilter(currentFilters) && !areaProblem;
+
+  /** Esta misma pantalla, con los filtros puestos. */
+  const here = () => {
+    const params = Object.entries(filtersToParams(currentFilters)).map(([key, value]) => [key, String(value)]);
+    return params.length > 0 ? `/catalog?${new URLSearchParams(params)}` : "/catalog";
+  };
+
+  const handleToggleFavorite = (landId: string) => {
+    if (!isSignedIn) return askForSession(here(), "favorite", landId);
+    toggleFavorite(landId).catch((err) => console.error("No se pudo actualizar el guardado:", err));
+  };
+
+  const handleSaveSearch = () => {
+    if (!isSignedIn) return askForSession(here(), "save-search");
+    setSaveFeedback("");
+    setSaveOpen(true);
+  };
+
+  useEffect(() => {
+    if (isSignedIn && takeAction("save-search") !== undefined) setSaveOpen(true);
+  }, [isSignedIn]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Paginación real contra el servidor.
@@ -338,8 +363,8 @@ export default function CatalogPage() {
           <button
             type="button"
             className="cat-pill cat-pill--action"
-            onClick={() => { setSaveFeedback(""); setSaveOpen(true); }}
-            disabled={!canSave}
+            onClick={handleSaveSearch}
+            disabled={!canSave || isSignedIn === undefined}
             title={
               canSave
                 ? "Guardar esta búsqueda y recibir avisos"
@@ -475,17 +500,13 @@ export default function CatalogPage() {
                       aria-pressed={isFavorite(land.id)}
                       onClick={(e) => {
                         e.stopPropagation();
-                        toggleFavorite(land.id).catch((err) =>
-                          console.error("No se pudo actualizar el guardado:", err),
-                        );
+                        handleToggleFavorite(land.id);
                       }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
                           e.stopPropagation();
-                          toggleFavorite(land.id).catch((err) =>
-                            console.error("No se pudo actualizar el guardado:", err),
-                          );
+                          handleToggleFavorite(land.id);
                         }
                       }}
                     >

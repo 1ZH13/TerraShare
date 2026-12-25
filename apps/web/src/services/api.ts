@@ -232,11 +232,19 @@ export const getLandById = async (landId: string): Promise<LandDto | null> => {
   return res?.data ?? null;
 };
 
-/** GET /api/v1/users/:userId/public — perfil público del propietario. */
+/** GET /api/v1/users/:userId/public — perfil público de una persona; pide sesión. */
 export const getOwnerPublicProfile = async (
   userId: string,
 ): Promise<PublicOwnerProfileDto | null> => {
   const res = await request<PublicOwnerProfileDto>("GET", `/api/v1/users/${userId}/public`);
+  return res?.data ?? null;
+};
+
+/** GET /api/v1/lands/:landId/owner — perfil público del propietario; sin sesión, sin nombre. */
+export const getLandOwner = async (
+  landId: string,
+): Promise<PublicOwnerProfileDto | null> => {
+  const res = await request<PublicOwnerProfileDto>("GET", `/api/v1/lands/${landId}/owner`);
   return res?.data ?? null;
 };
 
@@ -538,11 +546,6 @@ export interface ReviewDto {
   createdAt: string;
 }
 
-export interface RatingDto {
-  averageRating: number;
-  totalReviews: number;
-}
-
 /** POST /api/v1/reviews — dejar una reseña. */
 export const createReview = async (input: {
   contractId: string;
@@ -559,12 +562,6 @@ export const getReviewsByUser = async (userId: string, contractId?: string): Pro
   const params = contractId ? `?contractId=${encodeURIComponent(contractId)}` : "";
   const res = await request<ReviewDto[]>("GET", `/api/v1/users/${userId}/reviews${params}`);
   return res?.data ?? [];
-};
-
-/** GET /api/v1/users/:userId/rating — calificación promedio. */
-export const getRatingByUser = async (userId: string): Promise<RatingDto> => {
-  const res = await request<RatingDto>("GET", `/api/v1/users/${userId}/rating`);
-  return res?.data ?? { averageRating: 0, totalReviews: 0 };
 };
 
 // ─── Saved Searches (HU-99) ──────────────────────────────────────────
@@ -722,7 +719,6 @@ export const api = {
   removeFavorite,
   createReview,
   getReviewsByUser,
-  getRatingByUser,
   createSavedSearch,
   listSavedSearches,
   deleteSavedSearch,

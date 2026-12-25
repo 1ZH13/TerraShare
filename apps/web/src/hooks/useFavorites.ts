@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { takeAction } from "../lib/return-to";
 import { addFavorite, getMyFavorites, removeFavorite } from "../services/api";
 
 interface UseFavoritesOptions {
@@ -38,7 +39,10 @@ export function useFavorites({ enabled = true }: UseFavoritesOptions = {}): UseF
     }
     let active = true;
     setReady(false);
-    getMyFavorites()
+    // El que se quiso guardar antes de iniciar sesión, antes de pedir la lista.
+    const pending = takeAction("favorite");
+    (pending ? addFavorite(pending).catch(() => {}) : Promise.resolve())
+      .then(getMyFavorites)
       .then((lands) => {
         if (!active) return;
         setIds(new Set(lands.map((l) => l.id)));

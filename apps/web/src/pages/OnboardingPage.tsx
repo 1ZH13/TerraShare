@@ -1,10 +1,11 @@
 import { useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useUser } from "@clerk/clerk-react";
 import { Button, Card, Field, Input } from "../components/ui";
 import { PANAMA_PROVINCES } from "@terrashare/shared";
 import { getMe, updateMyProfile } from "../services/api";
+import { takeReturnTo } from "../lib/return-to";
 import "./auth.css";
 
 type Preference = "busco" | "ofrezco";
@@ -29,6 +30,7 @@ function MapIcon() {
 
 export default function OnboardingPage() {
   const navigate = useNavigate();
+  const router = useRouter();
   const { user, isLoaded } = useUser();
   const phoneId = useId();
   const provinceId = useId();
@@ -81,7 +83,9 @@ export default function OnboardingPage() {
       // `replace` para que /onboarding no quede en el historial: sin esto, el
       // primer «atrás» tras registrarse volvía al onboarding y de ahí rebotaba
       // por /register.
-      navigate({ to: preference === "ofrezco" ? "/dashboard/lands" : "/catalog", replace: true });
+      const returnTo = takeReturnTo();
+      if (returnTo) router.history.replace(returnTo);
+      else navigate({ to: preference === "ofrezco" ? "/dashboard/lands" : "/catalog", replace: true });
     } catch {
       setError("No se pudo guardar tu información. Intenta de nuevo.");
     } finally {

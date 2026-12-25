@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { useClerk, useUser } from "@clerk/clerk-react";
+import { useUser } from "@clerk/clerk-react";
 import type { LandDto, PublicOwnerProfileDto } from "@terrashare/shared";
 import {
   Columns2,
@@ -26,10 +26,12 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { formatCalendarDay } from "../lib/calendar-day";
-import { createChat, getLandById, createReport, getOwnerPublicProfile, photoSrc, getRatingByUser, createVisit } from "../services/api";
+import { createChat, getLandById, createReport, getLandOwner, photoSrc, createVisit } from "../services/api";
 import BackLink from "../components/BackLink";
 import VisitModal from "../components/VisitModal";
 import type { ReportReason } from "../services/api";
+import { takeAction } from "../lib/return-to";
+import { useAskForSession } from "../hooks/useAskForSession";
 import { useCompareLands } from "../hooks/useCompareLands";
 import { useFavorites } from "../hooks/useFavorites";
 import { monthlyPrice } from "../lib/land-price";
@@ -92,7 +94,7 @@ function BrandMark() {
 export default function LandDetailPage() {
   const { id } = useParams({ strict: false });
   const navigate = useNavigate();
-  const { openSignIn } = useClerk();
+  const askForSession = useAskForSession();
   const { isSignedIn, user } = useUser();
   // Hasta saber si hay sesión, pulsar aquí no llevaría a ninguna parte.
   const sessionPending = isSignedIn === undefined;
@@ -100,7 +102,6 @@ export default function LandDetailPage() {
   const [land, setLand] = useState<DetailLand | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [owner, setOwner] = useState<PublicOwnerProfileDto | null>(null);
-  const [ownerRating, setOwnerRating] = useState<{ averageRating: number; totalReviews: number } | null>(null);
   // Agendar visita (HU-100).
   const [visitOpen, setVisitOpen] = useState(false);
   const [visitFeedback, setVisitFeedback] = useState("");
@@ -110,10 +111,7 @@ export default function LandDetailPage() {
   const { isFavorite, toggle: toggleFavorite } = useFavorites({ enabled: Boolean(isSignedIn) });
 
   const handleToggleFavorite = () => {
-    if (!isSignedIn) {
-      openSignIn({ redirectUrl: `/lands/${id}` });
-      return;
-    }
+    if (!isSignedIn) return askForSession(`/lands/${id}`, "favorite", id);
     toggleFavorite(id!).catch((err) => console.error("No se pudo actualizar el guardado:", err));
   };
 
@@ -135,13 +133,10 @@ export default function LandDetailPage() {
         setLand(data);
         setStatus(data ? "ready" : "error");
         // Perfil público del propietario para la tarjeta de confianza.
-        if (data?.ownerId) {
-          getOwnerPublicProfile(data.ownerId)
+        if (data) {
+          getLandOwner(data.id)
             .then((profile) => active && setOwner(profile))
             .catch(() => active && setOwner(null));
-          getRatingByUser(data.ownerId)
-            .then((rating) => active && setOwnerRating(rating))
-            .catch(() => {});
         }
       })
       .catch((err) => {
@@ -181,19 +176,13 @@ export default function LandDetailPage() {
   // terreno «ambas» cada botón fija el suyo, para que el detalle ofrezca las dos
   // cosas y ReservePage no tenga que adivinar.
   const goReserve = (modo: "alquiler" | "venta") => {
-    if (!isSignedIn) {
-      openSignIn({ redirectUrl: `/reserve/${id}` });
-      return;
-    }
+    if (!isSignedIn) return askForSession(`/reserve/${id}?modo=${modo}`);
     if (ownsThisLand(user?.id)) return;
     navigate({ to: "/reserve/$landId", params: { landId: id! }, search: { modo } });
   };
 
   const handleContact = async () => {
-    if (!isSignedIn || !user) {
-      openSignIn({ redirectUrl: `/lands/${id}` });
-      return;
-    }
+    if (!isSignedIn || !user) return askForSession(`/lands/${id}`, "contact", id);
     if (ownsThisLand(user.id)) return;
     try {
       await createChat({ landId: id, participants: [{ userId: user.id, role: "tenant" }] });
@@ -204,13 +193,25 @@ export default function LandDetailPage() {
   };
 
   const openReport = () => {
-    if (!isSignedIn) {
-      openSignIn({ redirectUrl: `/lands/${id}` });
-      return;
-    }
+    if (!isSignedIn) return askForSession(`/lands/${id}`, "report", id);
     setReportState("idle");
     setReportOpen(true);
   };
+
+  const openVisit = () => {
+    if (!isSignedIn) return askForSession(`/lands/${id}`, "visit", id);
+    setVisitFeedback("");
+    setVisitOpen(true);
+  };
+
+  // Al volver de iniciar sesión, sigue con lo que se había pulsado. El dueño solo
+  // se conoce con sesión: hasta entonces no se sabe si el terreno es propio.
+  useEffect(() => {
+    if (!isSignedIn || !user || !land?.ownerId || ownsThisLand(user.id)) return;
+    if (takeAction("contact", land.id)) void handleContact();
+    else if (takeAction("report", land.id)) openReport();
+    else if (takeAction("visit", land.id)) openVisit();
+  }, [isSignedIn, user, land]);
 
   const submitReport = async () => {
     if (!id) return;
@@ -349,19 +350,20 @@ export default function LandDetailPage() {
             <Share2 size={17} />
           </button>
           {/* Agendar visita (HU-100): solo tiene sentido si no soy el dueño. */}
-          {isSignedIn && user?.id !== land.ownerId && (
+          {!isOwner && (
             <button
               type="button"
               className="det-nav__action"
               title="Agendar visita"
               aria-label="Agendar visita"
-              onClick={() => { setVisitFeedback(""); setVisitOpen(true); }}
+              onClick={openVisit}
+              disabled={sessionPending}
             >
               <CalendarClock size={17} /> Visitar
             </button>
           )}
           {/* Reportarse a uno mismo solo genera ruido para moderación. */}
-          {user?.id !== land.ownerId && (
+          {!isOwner && (
             <button
               type="button"
               className="det-nav__action"
@@ -723,11 +725,11 @@ export default function LandDetailPage() {
                       <BadgeCheck size={15} className="det-owner__check" aria-label="Verificado" />
                     )}
                   </div>
-                  {ownerRating && ownerRating.totalReviews > 0 && (
+                  {owner && owner.totalReviews > 0 && (
                     <div style={{ display: "flex", alignItems: "center", gap: "0.25rem", margin: "0.15rem 0" }}>
                       <Star size={13} fill="#facc15" color="#facc15" />
-                      <span style={{ fontSize: "0.8rem", fontWeight: 600 }}>{ownerRating.averageRating}</span>
-                      <span style={{ fontSize: "0.75rem", opacity: 0.6 }}>({ownerRating.totalReviews})</span>
+                      <span style={{ fontSize: "0.8rem", fontWeight: 600 }}>{owner.averageRating}</span>
+                      <span style={{ fontSize: "0.75rem", opacity: 0.6 }}>({owner.totalReviews})</span>
                     </div>
                   )}
                   <div className="det-owner__role">

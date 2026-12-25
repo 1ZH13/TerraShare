@@ -149,8 +149,9 @@ export default function LandingPage() {
     };
   }, []);
 
-  const catalogTo = isSignedIn ? "/catalog" : "/register";
-  const publishTo = isSignedIn ? (admin ? "/dashboard/admin" : "/dashboard/lands") : "/register";
+  const catalogTo = "/catalog";
+  // Sin sesión, la propia pantalla la pide y vuelve a ella al entrar.
+  const publishTo = isSignedIn && admin ? "/dashboard/admin" : "/dashboard/lands";
 
   return (
     <div className="lp">
