@@ -196,7 +196,7 @@ describe("reviews routes", () => {
         body: { contractId, receiverId: "review_list_tenant", rating: 4, comment: "Muy bien" },
       });
 
-      const res = await requestJson("/api/v1/users/review_list_tenant/reviews");
+      const res = await requestJson("/api/v1/users/review_list_tenant/reviews", { headers: { "x-dev-user-id": "web_viewer" } });
       expect(res.response.status).toBe(200);
       expect(Array.isArray(res.payload.data)).toBe(true);
       expect(res.payload.data.length).toBe(1);
@@ -205,7 +205,7 @@ describe("reviews routes", () => {
 
     it("returns empty array for user with no reviews", async () => {
       resetStore();
-      const res = await requestJson("/api/v1/users/user_no_reviews/reviews");
+      const res = await requestJson("/api/v1/users/user_no_reviews/reviews", { headers: { "x-dev-user-id": "web_viewer" } });
       expect(res.response.status).toBe(200);
       expect(res.payload.data).toEqual([]);
     });
@@ -222,7 +222,7 @@ describe("reviews routes", () => {
         body: { contractId, receiverId: "review_avg_tenant", rating: 4 },
       });
 
-      const res = await requestJson("/api/v1/users/review_avg_tenant/rating");
+      const res = await requestJson("/api/v1/users/review_avg_tenant/rating", { headers: { "x-dev-user-id": "web_viewer" } });
       expect(res.response.status).toBe(200);
       expect(res.payload.data.averageRating).toBe(4);
       expect(res.payload.data.totalReviews).toBe(1);
@@ -230,7 +230,7 @@ describe("reviews routes", () => {
 
     it("returns 0 average for user with no reviews", async () => {
       resetStore();
-      const res = await requestJson("/api/v1/users/user_no_rating/rating");
+      const res = await requestJson("/api/v1/users/user_no_rating/rating", { headers: { "x-dev-user-id": "web_viewer" } });
       expect(res.response.status).toBe(200);
       expect(res.payload.data.averageRating).toBe(0);
       expect(res.payload.data.totalReviews).toBe(0);

@@ -38,6 +38,9 @@ Dolores principales:
 |--------|---------|---------|-------------|-------|
 | Ver catálogo de terrenos | Sí | Sí | Sí | Sí |
 | Ver detalle de terreno | Sí | Sí | Sí | Sí |
+| Usar el mapa, los filtros y el comparador | Sí | Sí | Sí | Sí |
+| Ver quién es el dueño | No | Sí | Sí | Sí |
+| Guardar terrenos y búsquedas | No | Sí | Sí | Sí |
 | Registrar/login | Sí | Sí | Sí | Sí |
 | Publicar terreno | No | No | Sí | Sí |
 | Solicitar alquiler | No | Sí | Sí | Sí |
@@ -500,7 +503,7 @@ sesión y `/dashboard/admin`, rol admin.
 | D-09 | Mapa: Leaflet + react-leaflet |
 | D-10 | Descubrimiento: listado + mapa con filtros |
 | D-11 | Chat: mixto (interno + WhatsApp con teléfono) |
-| D-12 | Login opcional para ver, obligatorio para acciones transaccionales |
+| D-12 | Sin sesión se ve el catálogo, las fichas, el mapa y el comparador, sin datos del dueño. Solicitar, guardar, chatear y publicar la piden, y al entrar se vuelve al mismo sitio |
 | D-13 | Proyecto personal: el flujo de trabajo está en [WORKFLOW.md](WORKFLOW.md) |
 | D-14 | Las alertas de operación llegan a los administradores dentro de la aplicación, sin correo ni Slack |
 | D-15 | La web está solo en español; la traducción queda fuera de alcance |

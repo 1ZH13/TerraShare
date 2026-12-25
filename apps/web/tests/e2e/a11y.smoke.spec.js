@@ -41,9 +41,9 @@ test.describe("Accesibilidad WCAG 2.1 AA", () => {
     expect(serious).toEqual([]);
   });
 
-  test("detalle de terreno sin violaciones serias/críticas", async ({ page }) => {
+  test("catálogo sin violaciones serias/críticas", async ({ page }) => {
     await page.goto("/catalog");
-    // El catálogo está tras login; si redirige, saltamos (se cubre en login).
+    await expect(page.getByLabel("Buscar terreno")).toBeVisible();
     await page.waitForLoadState("networkidle");
     const results = await analyze(page);
     const serious = seriousViolations(results);

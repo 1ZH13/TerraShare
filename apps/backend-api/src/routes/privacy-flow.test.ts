@@ -54,7 +54,7 @@ describe("privacidad de la cuenta", () => {
     expect(JSON.stringify(saved)).not.toContain("persona@example.com");
     expect(JSON.stringify([...getStore().users.values()])).not.toContain(PHONE);
 
-    const { payload } = await requestJson(`/api/v1/users/${ID}/public`);
+    const { payload } = await requestJson(`/api/v1/users/${ID}/public`, { headers: { "x-dev-user-id": "web_viewer" } });
     expect(payload.data.displayName).toBe("Usuario Eliminado");
     expect(JSON.stringify(payload)).not.toContain("Persona Real");
   });

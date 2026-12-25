@@ -134,7 +134,7 @@ export default function Dropdown({
         className={`ds-dd__btn${open ? " is-open" : ""}`}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={label}
+        aria-label={selected ? `${label}: ${selected.label}` : label}
         onClick={() => (open ? close() : openAt(selectedIndex))}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {

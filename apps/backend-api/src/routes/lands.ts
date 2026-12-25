@@ -4,13 +4,14 @@ import { CreateLandSchema, UpdateLandSchema, UpdateLandStatusSchema } from "@ter
 import { failure, success } from "../lib/api-response";
 import { env } from "../config/env";
 import { validateBody } from "../lib/validate";
-import { canMutateLand, canReadLand } from "../lib/auth-helpers";
+import { canMutateLand } from "../lib/auth-helpers";
 import { getNumericQuery, getOptionalNumericQuery } from "../lib/request-utils";
 import { getOptionalAuthUser, requireAuth } from "../middleware/require-auth";
 import { rateLimitByUser } from "../middleware/rate-limit";
 import { createAuditEvent as createAudit } from "../store/audit";
 import { Land } from "../db/schemas";
 import { buildLandQuery } from "../lib/land-query";
+import { isPublished, landFor, publicOwnerProfile, publishedLands } from "../lib/public-lands";
 import { changeLandStatus } from "../lib/land-status";
 import { lacksMonthlyPrice, mergeLandUpdate } from "../lib/land-update";
 import {
@@ -23,7 +24,7 @@ import {
   storeLandPhoto,
 } from "../lib/land-photos";
 import type { LandRecord } from "../store/types";
-import type { AppEnv } from "../types";
+import type { AppEnv, AuthContextUser } from "../types";
 
 const allowedSortFields = new Set(["createdAt", "price", "area"]);
 
@@ -44,6 +45,16 @@ function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number): num
       Math.cos((bLat * Math.PI) / 180) *
       Math.sin(dLng / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+/** El terreno, si quien pregunta puede verlo: lo publicado, cualquiera; el resto, su dueño o un admin. */
+async function findReadableLand(landId: string, viewer: AuthContextUser | undefined): Promise<LandRecord | undefined> {
+  const land = clean<LandRecord>(
+    (await Land.findOne({ id: landId, deletedAt: null }).lean()) as Record<string, unknown> | null,
+  );
+  if (!land || land.status === "inactive") return undefined;
+  if (viewer && canMutateLand(viewer, land)) return land;
+  return (await isPublished(land)) ? land : undefined;
 }
 
 export const landRoutes = new Hono<AppEnv>();
@@ -80,7 +91,8 @@ landRoutes.get("/lands", async (c) => {
     ]);
   }
 
-  const query = buildLandQuery({
+  const viewer = await getOptionalAuthUser(c);
+  const filters = buildLandQuery({
     areaMin,
     areaMax,
     use: c.req.query("use"),
@@ -93,6 +105,7 @@ landRoutes.get("/lands", async (c) => {
     availableTo: c.req.query("availableTo"),
     q: c.req.query("q"),
   });
+  const query = { ...filters, ...(await publishedLands()) };
 
   // Sin distancia, ordena y pagina la base: traer el catálogo entero en cada
   // visita lo volvía más lento con cada terreno publicado.
@@ -108,7 +121,7 @@ landRoutes.get("/lands", async (c) => {
       Land.countDocuments(query),
     ]);
     return success(c, {
-      items: (docs as unknown as Record<string, unknown>[]).map((d) => clean<LandRecord>(d)!),
+      items: (docs as unknown as Record<string, unknown>[]).map((d) => landFor(viewer, clean<LandRecord>(d)!)),
       pagination: { page, pageSize, totalItems, totalPages: Math.max(1, Math.ceil(totalItems / pageSize)) },
     });
   }
@@ -135,7 +148,7 @@ landRoutes.get("/lands", async (c) => {
   const totalItems = lands.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const start = (page - 1) * pageSize;
-  const items = lands.slice(start, start + pageSize);
+  const items = lands.slice(start, start + pageSize).map((land) => landFor(viewer, land));
 
   return success(c, {
     items,
@@ -162,9 +175,10 @@ landRoutes.get("/lands", async (c) => {
  * id de terreno y esta ruta se vuelve inalcanzable.
  */
 landRoutes.get("/lands/facets", async (c) => {
+  const published = await publishedLands();
   const [provinces, uses] = await Promise.all([
-    Land.distinct("location.province", { status: "active" }),
-    Land.distinct("allowedUses", { status: "active" }),
+    Land.distinct("location.province", published),
+    Land.distinct("allowedUses", published),
   ]);
 
   return success(c, {
@@ -185,21 +199,19 @@ landRoutes.get("/lands/me", requireAuth, rateLimitByUser(() => env.rateLimitPerU
 });
 
 landRoutes.get("/lands/:landId", async (c) => {
-  const landId = c.req.param("landId");
-  const land = clean<LandRecord>(
-    (await Land.findOne({ id: landId, deletedAt: null }).lean()) as Record<string, unknown> | null,
-  );
+  const viewer = await getOptionalAuthUser(c);
+  const land = await findReadableLand(c.req.param("landId"), viewer);
+  if (!land) return failure(c, 404, "NOT_FOUND", "Land not found");
+  return success(c, landFor(viewer, land));
+});
 
-  if (!land || land.status === "inactive") {
-    return failure(c, 404, "NOT_FOUND", "Land not found");
-  }
-
-  // Un borrador aún no es público: para quien no puede verlo, no existe.
-  if (land.status !== "active" && !canReadLand(await getOptionalAuthUser(c), land)) {
-    return failure(c, 404, "NOT_FOUND", "Land not found");
-  }
-
-  return success(c, land);
+/** Señales de confianza del dueño. Sin sesión, sin su nombre ni su id. */
+landRoutes.get("/lands/:landId/owner", async (c) => {
+  const viewer = await getOptionalAuthUser(c);
+  const land = await findReadableLand(c.req.param("landId"), viewer);
+  if (!land) return failure(c, 404, "NOT_FOUND", "Land not found");
+  const { id, displayName, ...signals } = await publicOwnerProfile(land.ownerId);
+  return success(c, viewer ? { id, displayName, ...signals } : signals);
 });
 
 landRoutes.post("/lands", requireAuth, rateLimitByUser(() => env.rateLimitPerUser), async (c) => {

@@ -3,11 +3,10 @@ import { describe, expect, it } from "bun:test";
 import { requestJson } from "../lib/http-test-utils";
 
 /**
- * Perfil público del propietario. Público (sin auth), solo datos no
- * sensibles, con nº de terrenos activos como señal de confianza.
+ * Perfil público del propietario. Pide sesión y solo da datos no sensibles, con nº de terrenos activos como señal de confianza.
  */
 describe("GET /users/:userId/public", () => {
-  it("devuelve el perfil público sin requerir autenticación", async () => {
+  it("devuelve el perfil público a otra persona con sesión", async () => {
     // Creamos un terreno para tener un propietario con al menos una publicación.
     const created = await requestJson("/api/v1/lands", {
       method: "POST",
@@ -27,9 +26,9 @@ describe("GET /users/:userId/public", () => {
       body: { status: "active" },
     });
 
-    // Sin cabeceras de auth: el endpoint es público.
     const { response, payload } = await requestJson(
       "/api/v1/users/user_owner_public_01/public",
+      { headers: { "x-dev-user-id": "web_viewer" } },
     );
 
     expect(response.status).toBe(200);
@@ -43,7 +42,7 @@ describe("GET /users/:userId/public", () => {
   });
 
   it("un propietario desconocido devuelve un perfil por defecto (no 404)", async () => {
-    const { response, payload } = await requestJson("/api/v1/users/user_inexistente_xyz/public");
+    const { response, payload } = await requestJson("/api/v1/users/user_inexistente_xyz/public", { headers: { "x-dev-user-id": "web_viewer" } });
     expect(response.status).toBe(200);
     expect(payload.data.displayName).toBe("Propietario");
     expect(payload.data.verified).toBe(false);

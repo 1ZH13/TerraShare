@@ -27,6 +27,11 @@ Hallados el 24 de diciembre de 2026 al preparar el entorno de QA y las pruebas d
 | DEF-21 | La ficha del terreno se sale de la pantalla en móvil | Baja | Corregido |
 | DEF-22 | Las alertas de operación no avisan a nadie | Media | Corregido |
 | DEF-23 | No se puede cambiar de idioma | Baja | Descartado |
+| DEF-24 | El catálogo de la web exige iniciar sesión | Media | Corregido |
+| DEF-25 | La API da a cualquiera el id de Clerk de los dueños | Media | Corregido |
+| DEF-26 | Los terrenos de una cuenta bloqueada siguen publicados | Media | Corregido |
+| DEF-27 | Al iniciar sesión se pierde la pantalla y la acción | Media | Corregido |
+| DEF-28 | Botones del catálogo y la ficha que un lector de pantalla no distingue | Media | Corregido |
 
 ## DEF-01. Solicitudes nuevas fuera de la vista
 
@@ -213,3 +218,41 @@ mientras el problema siga, y otro informa de que se resolvió. **Prueba:** `aler
 
 **Decisión:** la web queda solo en español y la traducción, fuera de alcance. Solo «Privacidad»
 tenía textos en inglés, que nadie podía activar; se quitó ese código.
+
+## DEF-24. Catálogo cerrado
+
+1. Sin iniciar sesión, abrir `/catalog`.
+
+**Esperado:** se ve (HU-05). **Pasaba:** enviaba a iniciar sesión, aunque la API y las fichas ya
+eran públicas. **Prueba:** INV-01.
+
+## DEF-25. Id del dueño a la vista
+
+1. Pedir `GET /lands` sin sesión.
+
+**Esperado:** nada que identifique al dueño. **Pasaba:** cada terreno llevaba su id de Clerk, y con
+él se obtenían su nombre y sus reseñas, también sin sesión. Ahora el visitante solo recibe
+señales de confianza. **Prueba:** `lands-guest.test.ts`, INV-03 e INV-04.
+
+## DEF-26. Terrenos de cuentas bloqueadas
+
+1. Bloquear a un dueño desde el panel.
+2. Abrir el catálogo.
+
+**Esperado:** sus terrenos no aparecen. **Pasaba:** seguían publicados y se podían abrir. Vuelven
+al desbloquearlo. **Prueba:** `lands-guest.test.ts`.
+
+## DEF-27. Vuelta tras iniciar sesión
+
+1. Sin sesión, abrir una pantalla privada, como «Publicar», e iniciar sesión.
+
+**Esperado:** volver a ella. **Pasaba:** se acababa siempre en el inicio. Ahora se vuelve a la misma
+pantalla y se termina la acción. Tras crear una cuenta también, aunque eso no tiene prueba en navegador. **Prueba:** INV-01 e INV-02.
+
+## DEF-28. Botones sin separar para lectores de pantalla
+
+1. Abrir el catálogo y una ficha con axe.
+
+**Esperado:** sin fallos graves. **Pasaba:** cada tarjeta era un botón con otros dos dentro, y los
+filtros, «Visitar» y «Reportar» se anunciaban con un nombre distinto del que se ve. La prueba que
+existía no lo detectaba: sin sesión, acababa revisando la pantalla de acceso. **Prueba:** INV-05.

@@ -2,23 +2,24 @@
 
 Ronda del 24 de diciembre de 2026, en local. Los flujos críticos de TerraShare (alquiler, permisos,
 pagos y privacidad) tienen prueba automática y pasan, salvo escribir la contraseña, que solo se
-cubre en parte. Se hallaron 23 defectos: 22 están corregidos y uno se descartó, porque la
+cubre en parte. Se hallaron 28 defectos: 27 están corregidos y uno se descartó, porque la
 web queda solo en español. No se han probado un cobro real ni un entorno de producción.
 
 ## Resultados
 
-Pasada completa desde `qa:reset`, con el entorno reconstruido:
+Pasada completa desde `qa:reset`, con el entorno reconstruido. El pago no se repitió con el último
+cambio, que no lo toca:
 
 | Herramienta | Qué comprueba | Resultado |
 |---|---|---|
 | Bun, paquete compartido | Reglas comunes | 21 de 21 |
-| Bun, API | Rutas, permisos, pagos y límites | 579 de 579 |
+| Bun, API | Rutas, permisos, pagos y límites | 585 de 585 |
 | Bun, servidor MCP | Sus herramientas y permisos | 380 de 380 |
-| Bun, web | Lógica de la interfaz | 56 de 56 |
-| Playwright, API simulada | Pantallas, accesibilidad y sesión | 61 de 61, tres veces seguidas |
-| Playwright, QA | Web, API y base reales | 12 de 12 |
-| Postman | Todos los grupos de la API | 105 peticiones, 307 comprobaciones |
-| Karate | Alquiler, permisos y filtro por área | 61 de 61 |
+| Bun, web | Lógica de la interfaz | 60 de 60 |
+| Playwright, API simulada | Pantallas, accesibilidad y sesión | 61 de 61 |
+| Playwright, QA | Web, API y base reales | 15 de 15 |
+| Postman | Todos los grupos de la API | 107 peticiones, 312 comprobaciones |
+| Karate | Alquiler, permisos, filtro por área y visitantes | 69 de 69 |
 | Selenium y Screenplay | Recorridos en Edge | 8 de 8 |
 | Playwright, pago | Tarjeta aceptada, rechazada y con 3D Secure, en Stripe de prueba | 3 de 3, dos veces seguidas y otra al final |
 | k6 | Catálogo con unos 5 000 terrenos | 3 cargas dentro de sus umbrales; ver abajo |
@@ -35,12 +36,13 @@ Con los 8 GB del portátil casi llenos, una ejecución se cortó antes de empeza
 
 | Carga | Mediana | p95 | Errores |
 |---|---|---|---|
-| Humo, 1 persona | 7 ms | 22 ms | 0 % |
-| Normal, 30 peticiones por segundo | 6 ms | 16 ms | 0 % |
-| Pico, 80 peticiones por segundo | 5 ms | 16 ms | 0 % |
+| Humo, 1 persona | 15 ms | 49 ms | 0 % |
+| Normal, 30 peticiones por segundo | 12 ms | 69 ms | 0 % |
+| Pico, 80 peticiones por segundo | 11 ms | 169 ms | 0 % |
 
-En una pasada anterior el pico superó su umbral (p95 de 1,57 s y 184 peticiones sin lanzar). A solas
-pasó dos veces con el mismo código, y también en esta pasada; lo más probable es la falta de memoria.
+k6 detectó un problema al abrir el catálogo a visitantes: ocultar los terrenos de cuentas bloqueadas
+obligaba a leer todos los terrenos en cada visita, y el pico superó su umbral (p95 de 1,02 s). Ahora
+se resuelve con el índice y volvió a pasar, medido a solas. Antes de ese cambio, el p95 del pico era de 16 ms.
 Son medidas de este portátil y varían entre ejecuciones; [k6](../k6/README.md) explica los umbrales.
 
 ## Defectos
@@ -70,13 +72,18 @@ Son medidas de este portátil y varían entre ejecuciones; [k6](../k6/README.md)
 | DEF-21 | La ficha del terreno se sale de la pantalla en móvil | Baja | Corregido | COM-01 |
 | DEF-22 | Las alertas de operación no avisan a nadie | Media | Corregido | `alerts.test.ts`, ALE-01 |
 | DEF-23 | No se puede cambiar de idioma | Baja | Descartado | Fuera de alcance |
+| DEF-24 | El catálogo de la web exige iniciar sesión | Media | Corregido | INV-01 |
+| DEF-25 | La API da a cualquiera el id de Clerk de los dueños | Media | Corregido | `lands-guest.test.ts`, INV-03 e INV-04 |
+| DEF-26 | Los terrenos de una cuenta bloqueada siguen publicados | Media | Corregido | `lands-guest.test.ts` |
+| DEF-27 | Al iniciar sesión se pierde la pantalla y la acción | Media | Corregido | INV-01 e INV-02 |
+| DEF-28 | Botones del catálogo y la ficha que un lector de pantalla no distingue | Media | Corregido | INV-05 |
 
 El detalle y los pasos están en [defectos](../plan/defectos.md).
 
 ## Cobertura
 
 La [matriz](../plan/matriz.md) recorre todos los requisitos del PRD y las 101 historias de usuario:
-111 filas cubiertas, 17 parciales, 1 sin prueba, 2 sin implementar y 1 fuera de alcance. «Cubierta»
+115 filas cubiertas, 17 parciales, 1 sin prueba, 2 sin implementar y 1 fuera de alcance. «Cubierta»
 significa que hay una prueba del resultado principal, no de todas las combinaciones.
 
 ## Riesgos y lo que no se ha cubierto
@@ -91,6 +98,7 @@ significa que hay una prueba del resultado principal, no de todas las combinacio
 | Otros navegadores y móviles | Solo se usan Edge y Chromium de escritorio |
 | Karate, Selenium y k6 | Se ejecutan en local; GitHub Actions no los lanza |
 | Alertas de operación | Llegan dentro de la aplicación: si la API o la base se caen, no pueden avisar |
+| Fotos de terrenos sin publicar | Quien guardó la dirección de una foto puede abrirla aunque el terreno se retire |
 | Dependencias de Newman | Dos avisos sin versión corregida (`@faker-js/faker`, alto; `csv-parse`, medio). Solo se usa para probar en local y en CI |
 | Driver de MongoDB de las pruebas | Tres avisos (crítico, alto y medio) en la copia 7.5.0 que trae `mongodb-memory-server`. La aplicación usa versiones ya corregidas |
 

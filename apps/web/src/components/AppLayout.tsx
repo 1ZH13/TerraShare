@@ -2,11 +2,12 @@ import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useClerk, useUser } from "@clerk/clerk-react";
-import { Navbar } from "./ui";
+import { Button, Navbar } from "./ui";
 import type { BuscoOfrezcoMode } from "./ui";
 import ThemeToggle from "./ThemeToggle";
 import BackLink from "./BackLink";
 import { getDisplayName, isAdminUser } from "./authDisplay";
+import { useAskForSession } from "../hooks/useAskForSession";
 import { useMarketMode } from "../hooks/useMarketMode";
 import type { UserMenuItem } from "./ui";
 import "../pages/app-shell.css";
@@ -25,9 +26,9 @@ export function useAppMode(): AppLayoutContext {
   return ctx;
 }
 
-function BrandMark() {
+function BrandMark({ to }: { to: "/" | "/dashboard" }) {
   return (
-    <Link to="/dashboard" className="ds-navbar__brand" aria-label="TerraShare, inicio">
+    <Link to={to} className="ds-navbar__brand" aria-label="TerraShare, inicio">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
         <path d="M2 21c0-3 1.85-5.36 5.08-6" />
@@ -64,10 +65,12 @@ export default function AppLayout({
   backTo?: string;
 }) {
   const navigate = useNavigate();
-  const { user } = useUser();
+  const { isSignedIn, user } = useUser();
+  const askForSession = useAskForSession();
   const { signOut } = useClerk();
   const { mode, setMode: saveMode } = useMarketMode();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const here = useRouterState({ select: (s) => s.location.pathname + s.location.searchStr });
 
   const setMode = (next: BuscoOfrezcoMode) => {
     saveMode(next);
@@ -93,12 +96,21 @@ export default function AppLayout({
   const actions = (
     <>
       <ThemeToggle className="ds-navbar__icon" />
-      <Link to="/dashboard/notifications" className="ds-navbar__icon" aria-label="Notificaciones">
-        <BellIcon />
-      </Link>
-      <Link to="/dashboard/chats" className="ds-navbar__icon" aria-label="Chats">
-        <ChatIcon />
-      </Link>
+      {isSignedIn === false && (
+        <Button size="sm" onClick={() => askForSession(here)}>
+          Iniciar sesión
+        </Button>
+      )}
+      {isSignedIn && (
+        <>
+          <Link to="/dashboard/notifications" className="ds-navbar__icon" aria-label="Notificaciones">
+            <BellIcon />
+          </Link>
+          <Link to="/dashboard/chats" className="ds-navbar__icon" aria-label="Chats">
+            <ChatIcon />
+          </Link>
+        </>
+      )}
     </>
   );
 
@@ -106,16 +118,16 @@ export default function AppLayout({
     <div className="app-shell">
       <a href="#contenido" className="ts-skip-link">Saltar al contenido</a>
       <Navbar
-        brand={<BrandMark />}
+        brand={<BrandMark to={isSignedIn ? "/dashboard" : "/"} />}
         mode={mode}
-        onModeChange={setMode}
-        userName={getDisplayName(user)}
+        onModeChange={isSignedIn ? setMode : undefined}
+        userName={isSignedIn ? getDisplayName(user) : undefined}
         actions={actions}
         userMenuItems={userMenuItems}
         onSignOut={() => signOut({ redirectUrl: "/" })}
       />
       <main id="contenido" className="app-main">
-        {backTo && <BackLink fallbackTo={backTo} />}
+        {backTo && <BackLink fallbackTo={isSignedIn ? backTo : "/"} />}
         <AppModeContext.Provider value={context}>{children}</AppModeContext.Provider>
       </main>
     </div>

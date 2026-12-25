@@ -13,9 +13,10 @@ test.describe("Critical flows - public navigation", () => {
     await expect(page.locator("#root")).toBeVisible();
   });
 
-  test("catalog page requires auth and redirects to login", async ({ page }) => {
+  test("catalog page is public", async ({ page }) => {
     await page.goto("/catalog");
-    await expect(page).toHaveURL(/.*\/login/);
+    await expect(page.getByLabel("Buscar terreno")).toBeVisible();
+    await expect(page).toHaveURL(/\/catalog$/);
   });
 
   test("land detail page loads", async ({ page }) => {
@@ -31,7 +32,7 @@ test.describe("Critical flows - public navigation", () => {
   test("navigation between public pages works", async ({ page }) => {
     await page.goto("/");
     await page.goto("/catalog");
-    await expect(page).toHaveURL(/.*\/login/);
+    await expect(page).toHaveURL(/\/catalog$/);
     await page.goto("/");
     await expect(page).toHaveURL("/");
   });

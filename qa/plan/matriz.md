@@ -6,7 +6,7 @@ y las [historias de usuario](../../docs/historias-usuario/index.html). Los resul
 
 | Estado | Filas | Significado |
 |---|---|---|
-| Cubierto | 111 | Una prueba automática comprueba el resultado esperado |
+| Cubierto | 115 | Una prueba automática comprueba el resultado esperado |
 | Parcial | 17 | Se comprueba una parte; se indica cuál falta |
 | Sin prueba | 1 | Existe en la aplicación, sin prueba automática |
 | No implementado | 2 | La aplicación no lo tiene |
@@ -33,6 +33,10 @@ Cada caso está descrito en [casos de prueba](casos.md).
 | SOL-06, HU-42 | ALQ-10 | [api/rental-requests-cancel](../../apps/backend-api/src/routes/rental-requests-cancel.test.ts), [karate/respuesta](../karate/src/test/resources/alquiler/respuesta.feature) | Cubierto con Stripe simulado | Pasa |
 | CAT-05 | FIL-01 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts), [lib/match-saved-searches](../../apps/backend-api/src/lib/match-saved-searches.test.ts), [mcp/search-lands](../../apps/mcp-server/src/tools/search-lands.test.ts), [karate/area](../karate/src/test/resources/catalogo/area.feature), [qa/catalogo](../../apps/web/tests/qa/catalogo.spec.js), Postman 03 | Cubierto | Pasa |
 | CAT-05 | FIL-02 | [api/lands-filters](../../apps/backend-api/src/routes/lands-filters.test.ts), [karate/area](../karate/src/test/resources/catalogo/area.feature), [qa/catalogo](../../apps/web/tests/qa/catalogo.spec.js), Postman 03 | Cubierto | Pasa |
+| HU-05, HU-08, HU-14 | INV-01 | [qa/visitante](../../apps/web/tests/qa/visitante.spec.js) | Cubierto | Pasa |
+| HU-94, HU-99, HU-09 | INV-02 | [qa/visitante](../../apps/web/tests/qa/visitante.spec.js) | Cubierto | Pasa |
+| HU-05, CAT-01 | INV-03 | [api/lands-guest](../../apps/backend-api/src/routes/lands-guest.test.ts), [karate/visitante](../karate/src/test/resources/catalogo/visitante.feature), Postman 03 | Cubierto | Pasa |
+| HU-08, HU-96 | INV-04 | [api/lands-guest](../../apps/backend-api/src/routes/lands-guest.test.ts), [karate/visitante](../karate/src/test/resources/catalogo/visitante.feature), Postman 03 | Cubierto | Pasa |
 | HU-01 | SES-01 | [selenium/AccesoTest](../selenium/src/test/java/terrashare/objetivos/AccesoTest.java) | Parcial: no se escribe la contraseña | Pasa |
 | HU-03, CAT-07 | PER-01 | [qa/roles.api](../../apps/web/tests/qa/roles.api.spec.js) | Cubierto | Pasa |
 | HU-03, HU-35 | PER-02 | [qa/roles.api](../../apps/web/tests/qa/roles.api.spec.js), [karate/roles](../karate/src/test/resources/permisos/roles.feature), [selenium/AccesoTest](../selenium/src/test/java/terrashare/objetivos/AccesoTest.java) | Cubierto | Pasa |
@@ -138,7 +142,7 @@ Se han enlazado a las pruebas que ya existían; no tienen un caso escrito aparte
 | ADMIN-05, HU-32 | [api/analytics](../../apps/backend-api/src/routes/analytics.test.ts), Postman 13, Postman 14 | Cubierto | Pasa |
 | HU-31 | [api/leads](../../apps/backend-api/src/routes/leads.test.ts), Postman 12 | Cubierto | Pasa |
 | HU-94, HU-95 | [api/reports](../../apps/backend-api/src/routes/reports.test.ts), Postman 08 | Cubierto | Pasa |
-| HU-96 | [api/public-owner](../../apps/backend-api/src/routes/public-owner.test.ts), Postman 02 | Cubierto | Pasa |
+| HU-96 | [api/lands-guest](../../apps/backend-api/src/routes/lands-guest.test.ts), [api/public-owner](../../apps/backend-api/src/routes/public-owner.test.ts), Postman 02 | Cubierto | Pasa |
 
 ### Seguridad, operación y calidad
 
@@ -160,7 +164,7 @@ Se han enlazado a las pruebas que ya existían; no tienen un caso escrito aparte
 | HU-54 | — | Fuera de alcance: el proyecto es local | — |
 | HU-55 | [lib/migrator](../../apps/backend-api/src/lib/migrator.test.ts), [api/admin-migrations](../../apps/backend-api/src/routes/admin-migrations.test.ts) | Cubierto | Pasa |
 | HU-56 | [lib/backup](../../apps/backend-api/src/lib/backup.test.ts), [api/backups](../../apps/backend-api/src/routes/backups.test.ts) | Cubierto | Pasa |
-| HU-61 | [e2e/a11y.smoke](../../apps/web/tests/e2e/a11y.smoke.spec.js) | Parcial: inicio, acceso y detalle del terreno | Pasa |
+| HU-61 | INV-05 | [qa/visitante](../../apps/web/tests/qa/visitante.spec.js), [e2e/a11y.smoke](../../apps/web/tests/e2e/a11y.smoke.spec.js) | Parcial: inicio, acceso, catálogo y ficha; faltan las pantallas con sesión | Pasa |
 | HU-62 | — | No implementado: falta la especificación OpenAPI. La traducción queda fuera de alcance | — |
 
 ### Servidor MCP

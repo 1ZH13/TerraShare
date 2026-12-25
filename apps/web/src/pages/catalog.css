@@ -157,20 +157,25 @@
 .cat-list { display: grid; gap: 16px; }
 
 .cat-card {
-  text-decoration: none;
-  color: inherit;
-  display: flex;
-  gap: 16px;
   background: var(--ts-surface);
   border: 1px solid var(--ts-beige);
   border-radius: 16px;
-  padding: 14px;
-  cursor: pointer;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.2s ease;
-  text-align: left;
-  width: 100%;
-  font: inherit;
   position: relative;
+}
+/* Ocupa la tarjeta; comparar y guardar van aparte: un botón no puede contener otros. */
+.cat-card__open {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .cat-card:hover { transform: translateY(-3px); box-shadow: 0 26px 44px -30px rgba(36, 49, 42, 0.4); }
 .cat-card.is-active { border-color: var(--ts-green); box-shadow: 0 0 0 1px var(--ts-green); }
@@ -196,6 +201,7 @@
 .cat-card__cmp:hover { color: var(--ts-clay); border-color: var(--ts-clay); }
 .cat-card__fav.is-active,
 .cat-card__cmp.is-active { color: var(--ts-clay); border-color: var(--ts-clay); background: var(--ts-surface); }
+.cat-card__open:focus-visible,
 .cat-card__fav:focus-visible,
 .cat-card__cmp:focus-visible { outline: 2px solid var(--ts-green); outline-offset: 2px; }
 .cat-card__thumb {
@@ -355,7 +361,7 @@
 }
 @media (max-width: 560px) {
   .cat-filters { padding: 14px 16px; }
-  .cat-card { flex-direction: column; }
+  .cat-card__open { flex-direction: column; }
   .cat-card__thumb { width: 100%; height: 150px; }
 }
 

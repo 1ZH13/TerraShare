@@ -96,9 +96,8 @@ export async function expectClientSideNavigation(page) {
 
   await page.getByRole("link", { name: /Explorar catálogo/ }).first().click();
 
-  // El catálogo está tras login: sin sesión, la landing manda a registro.
   await expect.poll(() => new URL(page.url()).pathname, { timeout: HYDRATION_TIMEOUT }).not.toBe("/");
-  expect(new URL(page.url()).pathname).toMatch(/^\/(catalog|login|register)/);
+  expect(new URL(page.url()).pathname).toBe("/catalog");
 
   expect(
     await windowStillMarked(page),

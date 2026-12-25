@@ -25,7 +25,8 @@ que no se deduce del código; el detalle vive en los documentos enlazados.
 | Solicitudes | Nadie salvo un admin marca `paid` a mano: lo hace el pago. Los solapes se comprueban al crear y al aprobar. |
 | Pagos | La verdad la tiene Stripe, por webhook o por `/payments/confirm`. Un evento tardío no revierte un pago ya resuelto. |
 | Terrenos | Un borrador solo lo leen su dueño y los administradores. El borrado es lógico, igual en la API y en el servidor MCP. |
-| Usuarios bloqueados | El bloqueo vive en Mongo, no en memoria ni en Clerk. |
+| Visitantes | Ven el catálogo, las fichas, el mapa y el comparador, pero no quién es el dueño. |
+| Usuarios bloqueados | El bloqueo vive en Mongo, no en memoria ni en Clerk. Sus terrenos dejan de publicarse. |
 | Pruebas E2E | No necesitan la API: en el CI apuntan a un puerto local sin servicio. |
 
 ## Pendiente

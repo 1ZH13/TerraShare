@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { SignIn } from "@clerk/clerk-react";
+import { rememberReturnTo } from "../lib/return-to";
 import "../pages/auth.css";
 
 function LeafMark() {
@@ -12,7 +13,12 @@ function LeafMark() {
   );
 }
 
-export default function Login() {
+export default function Login({ returnTo }: { returnTo?: string }) {
+  // Quien pasa de aquí a crear su cuenta vuelve a esta pantalla tras el alta.
+  useEffect(() => {
+    if (returnTo) rememberReturnTo(returnTo);
+  }, [returnTo]);
+
   const searchParams = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
 
   useEffect(() => {
@@ -37,9 +43,9 @@ export default function Login() {
       {/* Clerk maneja Google / correo; el tema editorial se aplica vía
           `appearance` en el ClerkProvider (main.tsx). Routing "virtual" para
           embeber sin necesidad de una ruta comodín. El destino tras iniciar
-          sesión lo resuelve `signInFallbackRedirectUrl` del provider. */}
+          sesión es la pantalla de la que se venía o, si no hay, el del provider. */}
       <div className="au-widget">
-        <SignIn routing="virtual" signUpUrl="/register" />
+        <SignIn routing="virtual" signUpUrl="/register" forceRedirectUrl={returnTo} />
       </div>
 
       <p className="au-note">Autenticación con Clerk</p>

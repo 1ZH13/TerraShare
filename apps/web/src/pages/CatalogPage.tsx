@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useUser } from "@clerk/clerk-react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import type { LandDto } from "@terrashare/shared";
 import {
@@ -42,6 +43,8 @@ import SaveSearchModal from "../components/SaveSearchModal";
 import { Dropdown } from "../components/ui";
 import PanamaMap from "../components/LazyPanamaMap";
 import EmptyState from "../components/EmptyState";
+import { takeAction } from "../lib/return-to";
+import { useAskForSession } from "../hooks/useAskForSession";
 import { useFavorites } from "../hooks/useFavorites";
 import { useCompareLands } from "../hooks/useCompareLands";
 import "./catalog.css";
@@ -97,8 +100,9 @@ export default function CatalogPage() {
   const [lands, setLands] = useState<LandDto[]>([]);
   const [status, setStatus] = useState<LoadState>("loading");
 
-  // Favoritos: el catálogo vive tras login, así que siempre habilitado.
-  const { isFavorite, toggle: toggleFavorite } = useFavorites();
+  const { isSignedIn } = useUser();
+  const askForSession = useAskForSession();
+  const { isFavorite, toggle: toggleFavorite } = useFavorites({ enabled: Boolean(isSignedIn) });
   // Comparador (HU-98): localStorage, máx. 3, sin backend.
   const {
     ids: compareIds,
@@ -137,6 +141,27 @@ export default function CatalogPage() {
   };
   const areaProblem = areaError(currentFilters);
   const canSave = hasAnyFilter(currentFilters) && !areaProblem;
+
+  /** Esta misma pantalla, con los filtros puestos. */
+  const here = () => {
+    const params = Object.entries(filtersToParams(currentFilters)).map(([key, value]) => [key, String(value)]);
+    return params.length > 0 ? `/catalog?${new URLSearchParams(params)}` : "/catalog";
+  };
+
+  const handleToggleFavorite = (landId: string) => {
+    if (!isSignedIn) return askForSession(here(), "favorite", landId);
+    toggleFavorite(landId).catch((err) => console.error("No se pudo actualizar el guardado:", err));
+  };
+
+  const handleSaveSearch = () => {
+    if (!isSignedIn) return askForSession(here(), "save-search");
+    setSaveFeedback("");
+    setSaveOpen(true);
+  };
+
+  useEffect(() => {
+    if (isSignedIn && takeAction("save-search") !== undefined) setSaveOpen(true);
+  }, [isSignedIn]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Paginación real contra el servidor.
@@ -338,8 +363,8 @@ export default function CatalogPage() {
           <button
             type="button"
             className="cat-pill cat-pill--action"
-            onClick={() => { setSaveFeedback(""); setSaveOpen(true); }}
-            disabled={!canSave}
+            onClick={handleSaveSearch}
+            disabled={!canSave || isSignedIn === undefined}
             title={
               canSave
                 ? "Guardar esta búsqueda y recibir avisos"
@@ -418,99 +443,75 @@ export default function CatalogPage() {
               {lands.map((land) => {
                 const monthly = monthlyPrice(land);
                 return (
-                  <button
+                  <div
                     key={land.id}
-                    type="button"
                     className={`cat-card ${selectedLand?.id === land.id ? "is-active" : ""}`}
-                    onClick={() => {
-                      // Primer clic: mostrarla en el mapa. Si ya está seleccionada,
-                      // un clic más abre el detalle sin exigir doble clic.
-                      if (selectedLand?.id === land.id) {
-                        navigate({ to: "/lands/$id", params: { id: land.id } });
-                      } else {
-                        setSelectedId(land.id);
-                      }
-                    }}
-                    // Doble clic: atajo directo para abrir, venga o no seleccionada.
-                    onDoubleClick={() => navigate({ to: "/lands/$id", params: { id: land.id } })}
                   >
-                    <div className="cat-card__thumb">
-                      {land.photos?.[0] ? (
-                        <img
-                          src={photoSrc(land.photos[0])}
-                          alt={land.title ?? "Terreno"}
-                          loading="lazy"
-                        />
-                      ) : (
-                        <ImageIcon size={24} strokeWidth={1.5} aria-hidden="true" />
-                      )}
-                    </div>
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      className={`cat-card__cmp${isCompared(land.id) ? " is-active" : ""}`}
-                      aria-label={
-                        isCompared(land.id) ? "Quitar de comparación" : "Añadir a comparación"
-                      }
-                      aria-pressed={isCompared(land.id)}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleToggleCompare(land.id);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          handleToggleCompare(land.id);
+                    <button
+                      type="button"
+                      className="cat-card__open"
+                      onClick={() => {
+                        // Primer clic: mostrarla en el mapa. Si ya está seleccionada,
+                        // un clic más abre el detalle sin exigir doble clic.
+                        if (selectedLand?.id === land.id) {
+                          navigate({ to: "/lands/$id", params: { id: land.id } });
+                        } else {
+                          setSelectedId(land.id);
                         }
                       }}
+                      // Doble clic: atajo directo para abrir, venga o no seleccionada.
+                      onDoubleClick={() => navigate({ to: "/lands/$id", params: { id: land.id } })}
+                    >
+                      <div className="cat-card__thumb">
+                        {land.photos?.[0] ? (
+                          <img
+                            src={photoSrc(land.photos[0])}
+                            alt={land.title ?? "Terreno"}
+                            loading="lazy"
+                          />
+                        ) : (
+                          <ImageIcon size={24} strokeWidth={1.5} aria-hidden="true" />
+                        )}
+                      </div>
+                      <div className="cat-card__body">
+                        <div className="cat-card__top">
+                          <span className="cat-card__title">{land.title}</span>
+                          <span className="cat-card__badge">{formatUse(land.allowedUses?.[0])}</span>
+                        </div>
+                        <div className="cat-card__meta">
+                          <MapPin size={14} /> {land.location?.province} · {land.area} ha
+                        </div>
+                        <div className="cat-card__price">
+                          {monthly !== null ? (
+                            <>
+                              ${monthly.toLocaleString("es-PA")}
+                              <span>/mes</span>
+                            </>
+                          ) : (
+                            <span style={{ fontSize: "14px" }}>{formatLandPriceShort(land)}</span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      className={`cat-card__cmp${isCompared(land.id) ? " is-active" : ""}`}
+                      aria-label={isCompared(land.id) ? "Quitar de comparación" : "Añadir a comparación"}
+                      aria-pressed={isCompared(land.id)}
+                      onClick={() => handleToggleCompare(land.id)}
                     >
                       <Columns2 size={15} />
-                    </span>
-                    <span
-                      role="button"
-                      tabIndex={0}
+                    </button>
+                    <button
+                      type="button"
                       className={`cat-card__fav${isFavorite(land.id) ? " is-active" : ""}`}
                       aria-label={isFavorite(land.id) ? "Quitar de guardados" : "Guardar terreno"}
                       aria-pressed={isFavorite(land.id)}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleFavorite(land.id).catch((err) =>
-                          console.error("No se pudo actualizar el guardado:", err),
-                        );
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          toggleFavorite(land.id).catch((err) =>
-                            console.error("No se pudo actualizar el guardado:", err),
-                          );
-                        }
-                      }}
+                      onClick={() => handleToggleFavorite(land.id)}
                     >
                       <Heart size={16} fill={isFavorite(land.id) ? "currentColor" : "none"} />
-                    </span>
-                    <div className="cat-card__body">
-                      <div className="cat-card__top">
-                        <span className="cat-card__title">{land.title}</span>
-                        <span className="cat-card__badge">{formatUse(land.allowedUses?.[0])}</span>
-                      </div>
-                      <div className="cat-card__meta">
-                        <MapPin size={14} /> {land.location?.province} · {land.area} ha
-                      </div>
-                      <div className="cat-card__price">
-                        {monthly !== null ? (
-                          <>
-                            ${monthly.toLocaleString("es-PA")}
-                            <span>/mes</span>
-                          </>
-                        ) : (
-                          <span style={{ fontSize: "14px" }}>{formatLandPriceShort(land)}</span>
-                        )}
-                      </div>
-                    </div>
-                  </button>
+                    </button>
+                  </div>
                 );
               })}
             </div>
