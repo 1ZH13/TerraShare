@@ -2,12 +2,21 @@ import { Land, Review, User } from "../db/schemas";
 import { getStore } from "../store/in-memory-db";
 import type { AuthContextUser } from "../types";
 
-/** Lo que se publica: terrenos activos de cuentas que no están bloqueadas ni eliminadas. */
+const HIDDEN_ACCOUNT = { $or: [{ status: "blocked" as const }, { deletedAt: { $ne: null } }] };
+
+/**
+ * Lo que se publica: terrenos activos de cuentas que no están bloqueadas ni eliminadas.
+ * No mira `deletedAt`: borrar un terreno ya lo deja `inactive`, y ese filtro
+ * obligaría a leer todos los terrenos para contarlos, en vez de solo el índice.
+ */
 export async function publishedLands(): Promise<Record<string, unknown>> {
-  const hiddenOwners = await User.distinct("clerkUserId", {
-    $or: [{ status: "blocked" }, { deletedAt: { $ne: null } }],
-  });
-  return { status: "active", deletedAt: null, ownerId: { $nin: hiddenOwners } };
+  const hiddenOwners = await User.distinct("clerkUserId", HIDDEN_ACCOUNT);
+  return { status: "active", ...(hiddenOwners.length > 0 ? { ownerId: { $nin: hiddenOwners } } : {}) };
+}
+
+/** La misma regla para un solo terreno, sin buscar a todas las cuentas ocultas. */
+export async function isPublished(land: { status: string; ownerId: string }): Promise<boolean> {
+  return land.status === "active" && !(await User.exists({ clerkUserId: land.ownerId, ...HIDDEN_ACCOUNT }));
 }
 
 /** Quita el id del dueño cuando mira un visitante: es su id de Clerk. */

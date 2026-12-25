@@ -37,7 +37,7 @@ beforeEach(async () => {
     land("guest_active"),
     land("guest_draft", { status: "draft" }),
     land("guest_paused", { status: "inactive" }),
-    land("guest_removed", { deletedAt: new Date() }),
+    land("guest_removed", { status: "inactive", deletedAt: new Date() }),
     land("guest_of_blocked", { ownerId: "guest_blocked", allowedUses: ["forestal"] }),
     land("guest_of_deleted", { ownerId: "guest_deleted" }),
   ]);

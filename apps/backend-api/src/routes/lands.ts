@@ -11,7 +11,7 @@ import { rateLimitByUser } from "../middleware/rate-limit";
 import { createAuditEvent as createAudit } from "../store/audit";
 import { Land } from "../db/schemas";
 import { buildLandQuery } from "../lib/land-query";
-import { landFor, publicOwnerProfile, publishedLands } from "../lib/public-lands";
+import { isPublished, landFor, publicOwnerProfile, publishedLands } from "../lib/public-lands";
 import { changeLandStatus } from "../lib/land-status";
 import { lacksMonthlyPrice, mergeLandUpdate } from "../lib/land-update";
 import {
@@ -54,7 +54,7 @@ async function findReadableLand(landId: string, viewer: AuthContextUser | undefi
   );
   if (!land || land.status === "inactive") return undefined;
   if (viewer && canMutateLand(viewer, land)) return land;
-  return (await Land.exists({ id: landId, ...(await publishedLands()) })) ? land : undefined;
+  return (await isPublished(land)) ? land : undefined;
 }
 
 export const landRoutes = new Hono<AppEnv>();
