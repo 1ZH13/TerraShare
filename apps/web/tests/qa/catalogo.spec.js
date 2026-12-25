@@ -34,6 +34,7 @@ test("MAP-01: un visitante ve un marcador por terreno y abre su ficha desde el m
   await expect(cards.first()).toBeVisible();
   const markers = page.locator(".cat-mapcol .leaflet-marker-icon");
   await expect(markers).toHaveCount(await cards.count());
+  await expect(page.getByRole("list", { name: "Leyenda del mapa" })).toContainText("Provincia con terrenos");
   await markers.last().dispatchEvent("click");
   await expect(page.locator(".land-popup h4")).toBeVisible();
   await expect(page.locator(".cat-mapcard__title")).toHaveText(await page.locator(".land-popup h4").innerText());

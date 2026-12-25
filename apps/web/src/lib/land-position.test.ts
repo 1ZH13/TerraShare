@@ -13,10 +13,13 @@ import {
 import { getLandPosition } from "./land-position";
 
 type Ring = [number, number][];
+type Geometry = { type: "Polygon"; coordinates: Ring[] } | { type: "MultiPolygon"; coordinates: Ring[][] };
+
+const polygonsOf = (g: Geometry): Ring[][] => (g.type === "Polygon" ? [g.coordinates] : g.coordinates);
 
 const shapes = JSON.parse(
   readFileSync(resolve(import.meta.dir, "../../public/panama-provinces.geojson"), "utf8"),
-) as { features: { properties: { NOMBRE: string }; geometry: { coordinates: Ring[][] } }[] };
+) as { features: { properties: { NOMBRE: string }; geometry: Geometry }[] };
 
 const inRing = (x: number, y: number, ring: Ring): boolean => {
   let inside = false;
@@ -28,9 +31,9 @@ const inRing = (x: number, y: number, ring: Ring): boolean => {
   return inside;
 };
 
-/** Cada isla o pedazo con su rectángulo, para no recorrer cientos de miles de vértices por punto. */
+/** Cada isla o pedazo con su rectángulo, para no recorrer todos los vértices por cada punto. */
 const pieces = shapes.features.flatMap((f) =>
-  f.geometry.coordinates.map(([outer, ...holes]) => {
+  polygonsOf(f.geometry).map(([outer, ...holes]) => {
     let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
     for (const [x, y] of outer) {
       west = Math.min(west, x);
@@ -49,14 +52,22 @@ const shapeAt = (lat: number, lng: number): string | undefined =>
       inRing(lng, lat, p.outer) && !p.holes.some((h) => inRing(lng, lat, h)),
   )?.name;
 
-/** El archivo de siluetas es anterior a Panamá Oeste y a la comarca naso. */
-const SHAPE_OF: Partial<Record<PanamaTerritory, string>> = {
-  "Panamá Oeste": "Panamá",
-  "Naso Tjër Di": "Bocas del Toro",
-  "Emberá-Wounaan": "Comarca Emberá",
-  "Guna Yala": "Comarca Kuna Yala",
-  "Ngäbe-Buglé": "Comarca Ngöbe Buglé",
-};
+/** Los límites del INEC aún no separan la comarca naso de Bocas del Toro. */
+const SHAPE_OF: Partial<Record<PanamaTerritory, string>> = { "Naso Tjër Di": "Bocas del Toro" };
+
+describe("siluetas de provincia", () => {
+  it("hay una por territorio, con su mismo nombre", () => {
+    const expected = PANAMA_TERRITORIES.filter((t) => !SHAPE_OF[t]);
+    expect(shapes.features.map((f) => f.properties.NOMBRE).sort()).toEqual([...expected].sort());
+  });
+
+  it("los límites entre provincias caen donde deben", () => {
+    expect(shapeAt(8.2417, -80.5448)).toBe("Coclé"); // Aguadulce
+    expect(shapeAt(8.421, -80.6511)).toBe("Coclé"); // Olá
+    expect(shapeAt(8.32, -80.84)).toBe("Veraguas"); // Calobre
+    expect(shapeAt(8.8803, -79.7833)).toBe("Panamá Oeste"); // La Chorrera
+  });
+});
 
 describe("centros de distrito", () => {
   it("hay uno por cada distrito del desplegable", () => {
