@@ -355,7 +355,6 @@ export default function LandDetailPage() {
               type="button"
               className="det-nav__action"
               title="Agendar visita"
-              aria-label="Agendar visita"
               onClick={openVisit}
               disabled={sessionPending}
             >
@@ -368,7 +367,6 @@ export default function LandDetailPage() {
               type="button"
               className="det-nav__action"
               title="Reportar terreno"
-              aria-label="Reportar terreno"
               onClick={openReport}
             >
               <Flag size={17} /> Reportar

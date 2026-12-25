@@ -1,8 +1,10 @@
+import AxeBuilder from "@axe-core/playwright";
 import { clerk } from "@clerk/testing/playwright";
 import { expect, test } from "@playwright/test";
 
 import { API_URL } from "./support.js";
 
+const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const INTERESADO = "terra.bob+clerk_test@example.com";
 const json = async (res) => (await res.json()).data;
 
@@ -88,4 +90,15 @@ test("INV-02: guardar, preguntar y guardar una búsqueda siguen donde estaban al
     await entrar(page);
     await expect(page).toHaveURL(/\/dashboard\/lands\/new$/);
   }));
+});
+
+test("INV-05: el catálogo y la ficha, con datos, no tienen fallos graves de accesibilidad", async ({ page, request }) => {
+  const terreno = await terrenoDeOtro(request);
+  for (const [ruta, listo] of [["/catalog", ".cat-card"], [`/lands/${terreno.id}`, ".det-owner__name"]]) {
+    await page.goto(ruta);
+    await expect(page.locator(listo).first()).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    const graves = violations.filter((v) => ["serious", "critical"].includes(v.impact));
+    expect(graves.map((v) => `${v.id}: ${v.nodes[0].html}`), ruta).toEqual([]);
+  }
 });

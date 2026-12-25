@@ -443,95 +443,75 @@ export default function CatalogPage() {
               {lands.map((land) => {
                 const monthly = monthlyPrice(land);
                 return (
-                  <button
+                  <div
                     key={land.id}
-                    type="button"
                     className={`cat-card ${selectedLand?.id === land.id ? "is-active" : ""}`}
-                    onClick={() => {
-                      // Primer clic: mostrarla en el mapa. Si ya está seleccionada,
-                      // un clic más abre el detalle sin exigir doble clic.
-                      if (selectedLand?.id === land.id) {
-                        navigate({ to: "/lands/$id", params: { id: land.id } });
-                      } else {
-                        setSelectedId(land.id);
-                      }
-                    }}
-                    // Doble clic: atajo directo para abrir, venga o no seleccionada.
-                    onDoubleClick={() => navigate({ to: "/lands/$id", params: { id: land.id } })}
                   >
-                    <div className="cat-card__thumb">
-                      {land.photos?.[0] ? (
-                        <img
-                          src={photoSrc(land.photos[0])}
-                          alt={land.title ?? "Terreno"}
-                          loading="lazy"
-                        />
-                      ) : (
-                        <ImageIcon size={24} strokeWidth={1.5} aria-hidden="true" />
-                      )}
-                    </div>
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      className={`cat-card__cmp${isCompared(land.id) ? " is-active" : ""}`}
-                      aria-label={
-                        isCompared(land.id) ? "Quitar de comparación" : "Añadir a comparación"
-                      }
-                      aria-pressed={isCompared(land.id)}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleToggleCompare(land.id);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          handleToggleCompare(land.id);
+                    <button
+                      type="button"
+                      className="cat-card__open"
+                      onClick={() => {
+                        // Primer clic: mostrarla en el mapa. Si ya está seleccionada,
+                        // un clic más abre el detalle sin exigir doble clic.
+                        if (selectedLand?.id === land.id) {
+                          navigate({ to: "/lands/$id", params: { id: land.id } });
+                        } else {
+                          setSelectedId(land.id);
                         }
                       }}
+                      // Doble clic: atajo directo para abrir, venga o no seleccionada.
+                      onDoubleClick={() => navigate({ to: "/lands/$id", params: { id: land.id } })}
+                    >
+                      <div className="cat-card__thumb">
+                        {land.photos?.[0] ? (
+                          <img
+                            src={photoSrc(land.photos[0])}
+                            alt={land.title ?? "Terreno"}
+                            loading="lazy"
+                          />
+                        ) : (
+                          <ImageIcon size={24} strokeWidth={1.5} aria-hidden="true" />
+                        )}
+                      </div>
+                      <div className="cat-card__body">
+                        <div className="cat-card__top">
+                          <span className="cat-card__title">{land.title}</span>
+                          <span className="cat-card__badge">{formatUse(land.allowedUses?.[0])}</span>
+                        </div>
+                        <div className="cat-card__meta">
+                          <MapPin size={14} /> {land.location?.province} · {land.area} ha
+                        </div>
+                        <div className="cat-card__price">
+                          {monthly !== null ? (
+                            <>
+                              ${monthly.toLocaleString("es-PA")}
+                              <span>/mes</span>
+                            </>
+                          ) : (
+                            <span style={{ fontSize: "14px" }}>{formatLandPriceShort(land)}</span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      className={`cat-card__cmp${isCompared(land.id) ? " is-active" : ""}`}
+                      aria-label={isCompared(land.id) ? "Quitar de comparación" : "Añadir a comparación"}
+                      aria-pressed={isCompared(land.id)}
+                      onClick={() => handleToggleCompare(land.id)}
                     >
                       <Columns2 size={15} />
-                    </span>
-                    <span
-                      role="button"
-                      tabIndex={0}
+                    </button>
+                    <button
+                      type="button"
                       className={`cat-card__fav${isFavorite(land.id) ? " is-active" : ""}`}
                       aria-label={isFavorite(land.id) ? "Quitar de guardados" : "Guardar terreno"}
                       aria-pressed={isFavorite(land.id)}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleToggleFavorite(land.id);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          handleToggleFavorite(land.id);
-                        }
-                      }}
+                      onClick={() => handleToggleFavorite(land.id)}
                     >
                       <Heart size={16} fill={isFavorite(land.id) ? "currentColor" : "none"} />
-                    </span>
-                    <div className="cat-card__body">
-                      <div className="cat-card__top">
-                        <span className="cat-card__title">{land.title}</span>
-                        <span className="cat-card__badge">{formatUse(land.allowedUses?.[0])}</span>
-                      </div>
-                      <div className="cat-card__meta">
-                        <MapPin size={14} /> {land.location?.province} · {land.area} ha
-                      </div>
-                      <div className="cat-card__price">
-                        {monthly !== null ? (
-                          <>
-                            ${monthly.toLocaleString("es-PA")}
-                            <span>/mes</span>
-                          </>
-                        ) : (
-                          <span style={{ fontSize: "14px" }}>{formatLandPriceShort(land)}</span>
-                        )}
-                      </div>
-                    </div>
-                  </button>
+                    </button>
+                  </div>
                 );
               })}
             </div>

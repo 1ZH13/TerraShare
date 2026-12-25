@@ -31,6 +31,7 @@ Hallados el 24 de diciembre de 2026 al preparar el entorno de QA y las pruebas d
 | DEF-25 | La API da a cualquiera el id de Clerk de los dueños | Media | Corregido |
 | DEF-26 | Los terrenos de una cuenta bloqueada siguen publicados | Media | Corregido |
 | DEF-27 | Al iniciar sesión se pierde la pantalla y la acción | Media | Corregido |
+| DEF-28 | Botones del catálogo y la ficha que un lector de pantalla no distingue | Media | Corregido |
 
 ## DEF-01. Solicitudes nuevas fuera de la vista
 
@@ -247,3 +248,11 @@ al desbloquearlo. **Prueba:** `lands-guest.test.ts`.
 
 **Esperado:** volver a ella. **Pasaba:** se acababa siempre en el inicio. Ahora se vuelve a la misma
 pantalla y se termina la acción. Tras crear una cuenta también, aunque eso no tiene prueba en navegador. **Prueba:** INV-01 e INV-02.
+
+## DEF-28. Botones sin separar para lectores de pantalla
+
+1. Abrir el catálogo y una ficha con axe.
+
+**Esperado:** sin fallos graves. **Pasaba:** cada tarjeta era un botón con otros dos dentro, y los
+filtros, «Visitar» y «Reportar» se anunciaban con un nombre distinto del que se ve. La prueba que
+existía no lo detectaba: sin sesión, acababa revisando la pantalla de acceso. **Prueba:** INV-05.

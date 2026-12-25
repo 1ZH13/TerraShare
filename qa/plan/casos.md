@@ -30,6 +30,7 @@ La prueba de cada caso y su estado están en la [matriz](matriz.md).
 | INV-02 | Media | Sin sesión, guardar un terreno, preguntar al dueño, guardar una búsqueda y publicar | Tras entrar, vuelve a la misma pantalla y termina la acción |
 | INV-03 | Alta | Pedir el catálogo a la API sin sesión | Ningún terreno lleva el id del dueño |
 | INV-04 | Alta | Pedir a la API sin sesión una ficha y los datos de su dueño | Sin nombre, contacto ni id; solo verificación, antigüedad y nota |
+| INV-05 | Media | Auditar con axe el catálogo y una ficha, con terrenos cargados | Sin fallos graves de WCAG 2.1 AA |
 
 ## Sesión
 

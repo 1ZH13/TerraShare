@@ -164,7 +164,7 @@ Se han enlazado a las pruebas que ya existían; no tienen un caso escrito aparte
 | HU-54 | — | Fuera de alcance: el proyecto es local | — |
 | HU-55 | [lib/migrator](../../apps/backend-api/src/lib/migrator.test.ts), [api/admin-migrations](../../apps/backend-api/src/routes/admin-migrations.test.ts) | Cubierto | Pasa |
 | HU-56 | [lib/backup](../../apps/backend-api/src/lib/backup.test.ts), [api/backups](../../apps/backend-api/src/routes/backups.test.ts) | Cubierto | Pasa |
-| HU-61 | [e2e/a11y.smoke](../../apps/web/tests/e2e/a11y.smoke.spec.js) | Parcial: inicio, acceso y catálogo | Pasa |
+| HU-61 | INV-05 | [qa/visitante](../../apps/web/tests/qa/visitante.spec.js), [e2e/a11y.smoke](../../apps/web/tests/e2e/a11y.smoke.spec.js) | Parcial: inicio, acceso, catálogo y ficha; faltan las pantallas con sesión | Pasa |
 | HU-62 | — | No implementado: falta la especificación OpenAPI. La traducción queda fuera de alcance | — |
 
 ### Servidor MCP

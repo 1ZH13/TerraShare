@@ -74,6 +74,7 @@ Son medidas de este portátil y varían entre ejecuciones; [k6](../k6/README.md)
 | DEF-25 | La API da a cualquiera el id de Clerk de los dueños | Media | Corregido | `lands-guest.test.ts`, INV-03 e INV-04 |
 | DEF-26 | Los terrenos de una cuenta bloqueada siguen publicados | Media | Corregido | `lands-guest.test.ts` |
 | DEF-27 | Al iniciar sesión se pierde la pantalla y la acción | Media | Corregido | INV-01 e INV-02 |
+| DEF-28 | Botones del catálogo y la ficha que un lector de pantalla no distingue | Media | Corregido | INV-05 |
 
 El detalle y los pasos están en [defectos](../plan/defectos.md).
 
