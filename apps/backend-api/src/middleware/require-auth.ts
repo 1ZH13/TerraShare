@@ -13,7 +13,8 @@ import type { AppEnv } from "../types";
 let jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
 
 // Usuarios ya sincronizados a Mongo en este proceso: evita un write por request.
-const mongoSyncedUsers = new Set<string>();
+// Con su rol, para volver a guardarlo si Clerk se lo cambia.
+const mongoSyncedUsers = new Map<string, AuthContextUser["role"]>();
 
 /**
  * Asegura que el usuario autenticado por Clerk exista en la colección `users`
@@ -21,7 +22,7 @@ const mongoSyncedUsers = new Set<string>();
  * para no pisar datos de onboarding (provincia/preferencia) en logins futuros.
  */
 export async function ensureUserInMongo(user: AuthContextUser): Promise<void> {
-  if (mongoSyncedUsers.has(user.clerkUserId)) return;
+  if (mongoSyncedUsers.get(user.clerkUserId) === user.role) return;
   try {
     await User.updateOne(
       { clerkUserId: user.clerkUserId },
@@ -29,10 +30,11 @@ export async function ensureUserInMongo(user: AuthContextUser): Promise<void> {
         $setOnInsert: {
           clerkUserId: user.clerkUserId,
           email: user.email,
-          role: user.role,
           status: user.status,
           profile: { fullName: user.profile.fullName, phone: user.profile.phone },
         },
+        // Las alertas se envían a quien es administrador en Mongo.
+        $set: { role: user.role },
       },
       { upsert: true },
     );
@@ -77,7 +79,7 @@ export async function ensureUserInMongo(user: AuthContextUser): Promise<void> {
     if (persisted) getStore().users.set(user.id, user);
     // Se marca al terminar: así las peticiones simultáneas de la primera carga
     // también esperan a conocer el estado real.
-    mongoSyncedUsers.add(user.clerkUserId);
+    mongoSyncedUsers.set(user.clerkUserId, user.role);
   } catch {
     // No romper la auth si Mongo falla; se reintenta en la próxima petición.
   }
